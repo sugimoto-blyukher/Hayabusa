@@ -26,6 +26,7 @@ Codex・Antigravity (AGY)・その他の実装エージェントに共通する�
 
 ## 4. 作業と検証
 
+- サブエージェントの分担・AGY/Codex の交代は [SUBAGENTS.md](SUBAGENTS.md) に従い、着手時に [HANDOFF.md](HANDOFF.md) を確認する。
 - サブエージェントの委任、AGY/Codex の交代、実装の引き継ぎは [SUBAGENTS.md](SUBAGENTS.md) と [HANDOFF.md](HANDOFF.md) に従う。セッション開始時に Git の最新状態を確認する。
 - テストコードの生成・検証は [TESTING.md](TESTING.md) に従う。既存のテストを確認し、必要な自作実装と統合境界だけを試験する。
 - 実機が必要な Vulkan や DXRuby の互換性検証を、モックや推測だけで合格扱いしない。未実行のテスト、既知の制約、仮実装を最後に明示する。
