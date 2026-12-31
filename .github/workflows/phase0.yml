@@ -45,7 +45,7 @@ jobs:
           Expand-Archive -Path $zip -DestinationPath $sdl
           $dll = Get-ChildItem -Path $sdl -Recurse -Filter SDL3.dll | Select-Object -First 1
           if (-not $dll) { throw 'SDL3.dll was not found in the archive' }
-          $dll.DirectoryName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          "HAYABUSA_SDL3_LIBRARY=$($dll.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Check x64 Ruby and SDL3 FFI loading
         shell: pwsh
         run: |

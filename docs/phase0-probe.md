@@ -1,6 +1,6 @@
 # Phase 0 の初期化プローブ
 
-CRuby 3.3 x86-64、Ruby-FFI 1.17、SDL 3.2.10、Vulkan 1.2 以上に対応する loader とドライバを用意する。Linux では X11 または Wayland のセッションで実行する。Windows では SDL の x64 リリースに含まれる `SDL3.dll` のディレクトリを `PATH` に追加する。`--validation` を使う場合は `VK_LAYER_KHRONOS_validation` もインストールする。
+CRuby 3.3 x86-64、Ruby-FFI 1.17、SDL 3.2.10、Vulkan 1.2 以上に対応する loader とドライバを用意する。Linux では X11 または Wayland のセッションで実行する。Windows では SDL の x64 リリースに含まれる `SDL3.dll` の絶対パスを環境変数 `HAYABUSA_SDL3_LIBRARY` に設定する。`--validation` を使う場合は `VK_LAYER_KHRONOS_validation` もインストールする。
 
 ```sh
 bundle install

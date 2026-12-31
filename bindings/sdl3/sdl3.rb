@@ -4,7 +4,8 @@ require "ffi"
 module Hayabusa
   module SDL3
     extend FFI::Library
-    ffi_lib ["SDL3", "libSDL3.so.0", "SDL3.dll"]
+    library_path = ENV["HAYABUSA_SDL3_LIBRARY"]
+    ffi_lib(library_path || ["SDL3", "libSDL3.so.0", "SDL3.dll"])
 
     INIT_VIDEO = 0x00000020
     WINDOW_VULKAN = 0x10000000
