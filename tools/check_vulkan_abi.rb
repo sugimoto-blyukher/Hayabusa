@@ -2,6 +2,8 @@
 
 require_relative "../bindings/vulkan/generated_structs"
 require_relative "../lib/hayabusa/graphics/vulkan_probe"
+require_relative "../lib/hayabusa/graphics/gpu_allocator"
+require_relative "../lib/hayabusa/graphics/render_target"
 require "open3"
 require "rbconfig"
 require "tmpdir"
@@ -589,6 +591,332 @@ STRUCT_CHECKS = {
       signalSemaphoreCount: 56,
       pSignalSemaphores: 64
     }
+  },
+  "memory_type" => {
+    struct: Hayabusa::Graphics::VulkanMemoryType,
+    size: 8,
+    offsets: {
+      propertyFlags: 0,
+      heapIndex: 4
+    }
+  },
+  "memory_heap" => {
+    struct: Hayabusa::Graphics::VulkanMemoryHeap,
+    size: 16,
+    offsets: {
+      size: 0,
+      flags: 8
+    }
+  },
+  "physical_device_memory_properties" => {
+    struct: Hayabusa::Graphics::VulkanPhysicalDeviceMemoryProperties,
+    size: 520,
+    offsets: {
+      memoryTypeCount: 0,
+      memoryTypes: 4,
+      memoryHeapCount: 260,
+      memoryHeaps: 264
+    }
+  },
+  "memory_requirements" => {
+    struct: Hayabusa::Graphics::VulkanMemoryRequirements,
+    size: 24,
+    offsets: {
+      size: 0,
+      alignment: 8,
+      memoryTypeBits: 16
+    }
+  },
+  "memory_allocate_info" => {
+    struct: Hayabusa::Graphics::VulkanMemoryAllocateInfo,
+    size: 32,
+    offsets: {
+      sType: 0,
+      pNext: 8,
+      allocationSize: 16,
+      memoryTypeIndex: 24
+    }
+  },
+  "mapped_memory_range" => {
+    struct: Hayabusa::Graphics::VulkanMappedMemoryRange,
+    size: 40,
+    offsets: {
+      sType: 0,
+      pNext: 8,
+      memory: 16,
+      offset: 24,
+      size: 32
+    }
+  },
+  "buffer_create_info" => {
+    struct: Hayabusa::Graphics::VulkanBufferCreateInfo,
+    size: 56,
+    offsets: {
+      sType: 0,
+      pNext: 8,
+      flags: 16,
+      size: 24,
+      usage: 32,
+      sharingMode: 36,
+      queueFamilyIndexCount: 40,
+      pQueueFamilyIndices: 48
+    }
+  },
+  "buffer_copy" => {
+    struct: Hayabusa::Graphics::VulkanBufferCopy,
+    size: 24,
+    offsets: {
+      srcOffset: 0,
+      dstOffset: 8,
+      size: 16
+    }
+  },
+  "offset_3d" => {
+    struct: Hayabusa::Graphics::VulkanOffset3D,
+    size: 12,
+    offsets: {
+      x: 0,
+      y: 4,
+      z: 8
+    }
+  },
+  "extent_3d" => {
+    struct: Hayabusa::Graphics::VulkanExtent3D,
+    size: 12,
+    offsets: {
+      width: 0,
+      height: 4,
+      depth: 8
+    }
+  },
+  "image_subresource_layers" => {
+    struct: Hayabusa::Graphics::VulkanImageSubresourceLayers,
+    size: 16,
+    offsets: {
+      aspectMask: 0,
+      mipLevel: 4,
+      baseArrayLayer: 8,
+      layerCount: 12
+    }
+  },
+  "buffer_image_copy" => {
+    struct: Hayabusa::Graphics::VulkanBufferImageCopy,
+    size: 56,
+    offsets: {
+      bufferOffset: 0,
+      bufferRowLength: 8,
+      bufferImageHeight: 12,
+      imageSubresource: 16,
+      imageOffset: 32,
+      imageExtent: 44
+    }
+  },
+  "image_create_info" => {
+    struct: Hayabusa::Graphics::VulkanImageCreateInfo,
+    size: 88,
+    offsets: {
+      sType: 0,
+      pNext: 8,
+      flags: 16,
+      imageType: 20,
+      format: 24,
+      extent: 28,
+      mipLevels: 40,
+      arrayLayers: 44,
+      samples: 48,
+      tiling: 52,
+      usage: 56,
+      sharingMode: 60,
+      queueFamilyIndexCount: 64,
+      pQueueFamilyIndices: 72,
+      initialLayout: 80
+    }
+  },
+  "image_memory_barrier" => {
+    struct: Hayabusa::Graphics::VulkanImageMemoryBarrier,
+    size: 72,
+    offsets: {
+      sType: 0,
+      pNext: 8,
+      srcAccessMask: 16,
+      dstAccessMask: 20,
+      oldLayout: 24,
+      newLayout: 28,
+      srcQueueFamilyIndex: 32,
+      dstQueueFamilyIndex: 36,
+      image: 40,
+      subresourceRange: 48
+    }
+  },
+  "sampler_create_info" => {
+    struct: Hayabusa::Graphics::VulkanSamplerCreateInfo,
+    size: 80,
+    offsets: {
+      sType: 0,
+      pNext: 8,
+      flags: 16,
+      magFilter: 20,
+      minFilter: 24,
+      mipmapMode: 28,
+      addressModeU: 32,
+      addressModeV: 36,
+      addressModeW: 40,
+      mipLodBias: 44,
+      anisotropyEnable: 48,
+      maxAnisotropy: 52,
+      compareEnable: 56,
+      compareOp: 60,
+      minLod: 64,
+      maxLod: 68,
+      borderColor: 72,
+      unnormalizedCoordinates: 76
+    }
+  },
+  "descriptor_set_layout_binding" => {
+    struct: Hayabusa::Graphics::VulkanDescriptorSetLayoutBinding,
+    size: 24,
+    offsets: {
+      binding: 0,
+      descriptorType: 4,
+      descriptorCount: 8,
+      stageFlags: 12,
+      pImmutableSamplers: 16
+    }
+  },
+  "descriptor_set_layout_create_info" => {
+    struct: Hayabusa::Graphics::VulkanDescriptorSetLayoutCreateInfo,
+    size: 32,
+    offsets: {
+      sType: 0,
+      pNext: 8,
+      flags: 16,
+      bindingCount: 20,
+      pBindings: 24
+    }
+  },
+  "descriptor_pool_size" => {
+    struct: Hayabusa::Graphics::VulkanDescriptorPoolSize,
+    size: 8,
+    offsets: {
+      type: 0,
+      descriptorCount: 4
+    }
+  },
+  "descriptor_pool_create_info" => {
+    struct: Hayabusa::Graphics::VulkanDescriptorPoolCreateInfo,
+    size: 40,
+    offsets: {
+      sType: 0,
+      pNext: 8,
+      flags: 16,
+      maxSets: 20,
+      poolSizeCount: 24,
+      pPoolSizes: 32
+    }
+  },
+  "descriptor_set_allocate_info" => {
+    struct: Hayabusa::Graphics::VulkanDescriptorSetAllocateInfo,
+    size: 40,
+    offsets: {
+      sType: 0,
+      pNext: 8,
+      descriptorPool: 16,
+      descriptorSetCount: 24,
+      pSetLayouts: 32
+    }
+  },
+  "descriptor_buffer_info" => {
+    struct: Hayabusa::Graphics::VulkanDescriptorBufferInfo,
+    size: 24,
+    offsets: {
+      buffer: 0,
+      offset: 8,
+      range: 16
+    }
+  },
+  "descriptor_image_info" => {
+    struct: Hayabusa::Graphics::VulkanDescriptorImageInfo,
+    size: 24,
+    offsets: {
+      sampler: 0,
+      imageView: 8,
+      imageLayout: 16
+    }
+  },
+  "write_descriptor_set" => {
+    struct: Hayabusa::Graphics::VulkanWriteDescriptorSet,
+    size: 64,
+    offsets: {
+      sType: 0,
+      pNext: 8,
+      dstSet: 16,
+      dstBinding: 24,
+      dstArrayElement: 28,
+      descriptorCount: 32,
+      descriptorType: 36,
+      pImageInfo: 40,
+      pBufferInfo: 48,
+      pTexelBufferView: 56
+    }
+  },
+  "push_constant_range" => {
+    struct: Hayabusa::Graphics::VulkanPushConstantRange,
+    size: 12,
+    offsets: {
+      stageFlags: 0,
+      offset: 4,
+      size: 8
+    }
+  },
+  "vertex_input_binding_description" => {
+    struct: Hayabusa::Graphics::VulkanVertexInputBindingDescription,
+    size: 12,
+    offsets: {
+      binding: 0,
+      stride: 4,
+      inputRate: 8
+    }
+  },
+  "vertex_input_attribute_description" => {
+    struct: Hayabusa::Graphics::VulkanVertexInputAttributeDescription,
+    size: 16,
+    offsets: {
+      location: 0,
+      binding: 4,
+      format: 8,
+      offset: 12
+    }
+  },
+  "stencil_op_state" => {
+    struct: Hayabusa::Graphics::VulkanStencilOpState,
+    size: 28,
+    offsets: {
+      failOp: 0,
+      passOp: 4,
+      depthFailOp: 8,
+      compareOp: 12,
+      compareMask: 16,
+      writeMask: 20,
+      reference: 24
+    }
+  },
+  "pipeline_depth_stencil_state_create_info" => {
+    struct: Hayabusa::Graphics::VulkanPipelineDepthStencilStateCreateInfo,
+    size: 104,
+    offsets: {
+      sType: 0,
+      pNext: 8,
+      flags: 16,
+      depthTestEnable: 20,
+      depthWriteEnable: 24,
+      depthCompareOp: 28,
+      depthBoundsTestEnable: 32,
+      stencilTestEnable: 36,
+      front: 40,
+      back: 68,
+      minDepthBounds: 96,
+      maxDepthBounds: 100
+    }
   }
 }.freeze
 
@@ -600,6 +928,15 @@ OPAQUE_CHECKS = {
     Hayabusa::Graphics::VulkanProbe::VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_TYPE_SIZE,
     Hayabusa::Graphics::VulkanProbe::VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_NAME_OFFSET
   ],
+  "physical_device_non_coherent_atom_size" => [
+    Hayabusa::Graphics::GpuAllocator::NON_COHERENT_ATOM_SIZE_OFFSET,
+    FFI.type_size(:uint64)
+  ],
+  "fence_create_info" => [24, 0, 8, 16],
+  "format_properties" => [
+    Hayabusa::Graphics::OffscreenRenderTarget::VK_FORMAT_PROPERTIES_SIZE,
+    Hayabusa::Graphics::OffscreenRenderTarget::VK_FORMAT_PROPERTIES_OPTIMAL_TILING_FEATURES_OFFSET
+  ],
   "queue_family_properties" => [
     Hayabusa::Graphics::VulkanProbe::VK_QUEUE_FAMILY_PROPERTIES_SIZE,
     Hayabusa::Graphics::VulkanProbe::VK_QUEUE_FAMILY_PROPERTIES_QUEUE_FLAGS_OFFSET,
@@ -609,7 +946,13 @@ OPAQUE_CHECKS = {
   "clear_value" => [16],
   "swapchain_khr" => [FFI.type_size(:uint64)],
   "semaphore" => [FFI.type_size(:uint64)],
-  "image" => [FFI.type_size(:uint64)]
+  "image" => [FFI.type_size(:uint64)],
+  "buffer" => [FFI.type_size(:uint64)],
+  "device_memory" => [FFI.type_size(:uint64)],
+  "sampler" => [FFI.type_size(:uint64)],
+  "descriptor_set_layout" => [FFI.type_size(:uint64)],
+  "descriptor_pool" => [FFI.type_size(:uint64)],
+  "descriptor_set" => [FFI.type_size(:uint64)]
 }.freeze
 
 CONSTANT_CHECKS = {

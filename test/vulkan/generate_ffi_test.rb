@@ -91,7 +91,7 @@ class GenerateFfiTest < Minitest::Test
   end
 
   def test_generates_handles_size_t_uint64_bitmasks_and_fixed_arrays_from_inline_vk_xml
-    vk_xml = wrap_inline_vk_xml(<<~TYPES)
+    vk_xml = wrap_inline_vk_xml(<<~TYPES, <<~ENUMS)
       <type category="enum" name="VkStructureType"/>
       <type category="bitmask">typedef <type>VkFlags64</type> <name>VkAccessFlags2</name>;</type>
       <type category="handle"><type>VK_DEFINE_HANDLE</type>(<name>VkCommandBuffer</name>)</type>
@@ -113,8 +113,20 @@ class GenerateFfiTest < Minitest::Test
         <member><type>VkDeviceSize</type> <name>deviceOffset</name></member>
         <member><type>VkFlags64</type> <name>rawFlags64</name></member>
         <member><type>VkAccessFlags2</type> <name>accessFlags2</name></member>
+        <member><type>VkResult</type> <name>resultCode</name></member>
+      </type>
+      <type category="enum" name="VkResult"/>
+      <type category="struct" name="VkMemoryType">
+        <member><type>uint32_t</type> <name>propertyFlags</name></member>
+      </type>
+      <type category="struct" name="VkPhysicalDeviceMemoryProperties">
+        <member><type>VkMemoryType</type> <name>memoryTypes</name>[<enum>VK_MAX_MEMORY_TYPES</enum>]</member>
       </type>
     TYPES
+      <enums name="API Constants">
+        <enum type="uint32_t" value="32" name="VK_MAX_MEMORY_TYPES"/>
+      </enums>
+    ENUMS
 
     output_text = run_generator_on_inline_xml(vk_xml)
 
@@ -128,6 +140,12 @@ class GenerateFfiTest < Minitest::Test
     assert_includes output_text, ":deviceOffset, :uint64,"
     assert_includes output_text, ":rawFlags64, :uint64,"
     assert_includes output_text, ":accessFlags2, :uint64,"
+    assert_includes output_text, ":resultCode, :int32,"
+    assert_includes output_text, ":memoryTypes, [VulkanMemoryType, 32],"
+
+    mem_type_pos = output_text.index("class VulkanMemoryType < FFI::Struct")
+    mem_props_pos = output_text.index("class VulkanPhysicalDeviceMemoryProperties < FFI::Struct")
+    assert mem_type_pos && mem_props_pos && mem_type_pos < mem_props_pos
   end
 
   def test_exits_nonzero_on_unsupported_member_type

@@ -55,6 +55,34 @@ STRUCT_NAMES = %w[
   VkTimelineSemaphoreSubmitInfo
   VkSemaphoreWaitInfo
   VkSubmitInfo
+  VkMemoryType
+  VkMemoryHeap
+  VkPhysicalDeviceMemoryProperties
+  VkMemoryRequirements
+  VkMemoryAllocateInfo
+  VkMappedMemoryRange
+  VkBufferCreateInfo
+  VkBufferCopy
+  VkOffset3D
+  VkExtent3D
+  VkImageSubresourceLayers
+  VkBufferImageCopy
+  VkImageCreateInfo
+  VkImageMemoryBarrier
+  VkSamplerCreateInfo
+  VkDescriptorSetLayoutBinding
+  VkDescriptorSetLayoutCreateInfo
+  VkDescriptorPoolSize
+  VkDescriptorPoolCreateInfo
+  VkDescriptorSetAllocateInfo
+  VkDescriptorBufferInfo
+  VkDescriptorImageInfo
+  VkWriteDescriptorSet
+  VkPushConstantRange
+  VkVertexInputBindingDescription
+  VkVertexInputAttributeDescription
+  VkStencilOpState
+  VkPipelineDepthStencilStateCreateInfo
 ].freeze
 
 SCALAR_TYPES = {
@@ -114,6 +142,7 @@ end
 def load_vk_type_mappings(document)
   mappings = {
     "VkBool32" => ":uint32",
+    "VkResult" => ":int32",
     "VkStructureType" => ":uint32"
   }
   aliases = {}
@@ -132,7 +161,7 @@ def load_vk_type_mappings(document)
     underlying = type_el.elements["type"]&.text
     case category
     when "enum"
-      mappings[name] = ":uint32"
+      mappings[name] ||= ":uint32"
     when "bitmask"
       if underlying == "VkFlags"
         mappings[name] = ":uint32"

@@ -636,5 +636,303 @@ module Hayabusa
       )
     end
 
+    class VulkanMemoryType < FFI::Struct
+      layout(
+        :propertyFlags, :uint32,
+        :heapIndex, :uint32,
+      )
+    end
+
+    class VulkanMemoryHeap < FFI::Struct
+      layout(
+        :size, :uint64,
+        :flags, :uint32,
+      )
+    end
+
+    class VulkanPhysicalDeviceMemoryProperties < FFI::Struct
+      layout(
+        :memoryTypeCount, :uint32,
+        :memoryTypes, [VulkanMemoryType, 32],
+        :memoryHeapCount, :uint32,
+        :memoryHeaps, [VulkanMemoryHeap, 16],
+      )
+    end
+
+    class VulkanMemoryRequirements < FFI::Struct
+      layout(
+        :size, :uint64,
+        :alignment, :uint64,
+        :memoryTypeBits, :uint32,
+      )
+    end
+
+    class VulkanMemoryAllocateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :allocationSize, :uint64,
+        :memoryTypeIndex, :uint32,
+      )
+    end
+
+    class VulkanMappedMemoryRange < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :memory, :uint64,
+        :offset, :uint64,
+        :size, :uint64,
+      )
+    end
+
+    class VulkanBufferCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :size, :uint64,
+        :usage, :uint32,
+        :sharingMode, :uint32,
+        :queueFamilyIndexCount, :uint32,
+        :pQueueFamilyIndices, :pointer,
+      )
+    end
+
+    class VulkanBufferCopy < FFI::Struct
+      layout(
+        :srcOffset, :uint64,
+        :dstOffset, :uint64,
+        :size, :uint64,
+      )
+    end
+
+    class VulkanOffset3D < FFI::Struct
+      layout(
+        :x, :int32,
+        :y, :int32,
+        :z, :int32,
+      )
+    end
+
+    class VulkanExtent3D < FFI::Struct
+      layout(
+        :width, :uint32,
+        :height, :uint32,
+        :depth, :uint32,
+      )
+    end
+
+    class VulkanImageSubresourceLayers < FFI::Struct
+      layout(
+        :aspectMask, :uint32,
+        :mipLevel, :uint32,
+        :baseArrayLayer, :uint32,
+        :layerCount, :uint32,
+      )
+    end
+
+    class VulkanBufferImageCopy < FFI::Struct
+      layout(
+        :bufferOffset, :uint64,
+        :bufferRowLength, :uint32,
+        :bufferImageHeight, :uint32,
+        :imageSubresource, VulkanImageSubresourceLayers,
+        :imageOffset, VulkanOffset3D,
+        :imageExtent, VulkanExtent3D,
+      )
+    end
+
+    class VulkanImageCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :imageType, :uint32,
+        :format, :uint32,
+        :extent, VulkanExtent3D,
+        :mipLevels, :uint32,
+        :arrayLayers, :uint32,
+        :samples, :uint32,
+        :tiling, :uint32,
+        :usage, :uint32,
+        :sharingMode, :uint32,
+        :queueFamilyIndexCount, :uint32,
+        :pQueueFamilyIndices, :pointer,
+        :initialLayout, :uint32,
+      )
+    end
+
+    class VulkanImageMemoryBarrier < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :srcAccessMask, :uint32,
+        :dstAccessMask, :uint32,
+        :oldLayout, :uint32,
+        :newLayout, :uint32,
+        :srcQueueFamilyIndex, :uint32,
+        :dstQueueFamilyIndex, :uint32,
+        :image, :uint64,
+        :subresourceRange, VulkanImageSubresourceRange,
+      )
+    end
+
+    class VulkanSamplerCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :magFilter, :uint32,
+        :minFilter, :uint32,
+        :mipmapMode, :uint32,
+        :addressModeU, :uint32,
+        :addressModeV, :uint32,
+        :addressModeW, :uint32,
+        :mipLodBias, :float,
+        :anisotropyEnable, :uint32,
+        :maxAnisotropy, :float,
+        :compareEnable, :uint32,
+        :compareOp, :uint32,
+        :minLod, :float,
+        :maxLod, :float,
+        :borderColor, :uint32,
+        :unnormalizedCoordinates, :uint32,
+      )
+    end
+
+    class VulkanDescriptorSetLayoutBinding < FFI::Struct
+      layout(
+        :binding, :uint32,
+        :descriptorType, :uint32,
+        :descriptorCount, :uint32,
+        :stageFlags, :uint32,
+        :pImmutableSamplers, :pointer,
+      )
+    end
+
+    class VulkanDescriptorSetLayoutCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :bindingCount, :uint32,
+        :pBindings, :pointer,
+      )
+    end
+
+    class VulkanDescriptorPoolSize < FFI::Struct
+      layout(
+        :type, :uint32,
+        :descriptorCount, :uint32,
+      )
+    end
+
+    class VulkanDescriptorPoolCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :maxSets, :uint32,
+        :poolSizeCount, :uint32,
+        :pPoolSizes, :pointer,
+      )
+    end
+
+    class VulkanDescriptorSetAllocateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :descriptorPool, :uint64,
+        :descriptorSetCount, :uint32,
+        :pSetLayouts, :pointer,
+      )
+    end
+
+    class VulkanDescriptorBufferInfo < FFI::Struct
+      layout(
+        :buffer, :uint64,
+        :offset, :uint64,
+        :range, :uint64,
+      )
+    end
+
+    class VulkanDescriptorImageInfo < FFI::Struct
+      layout(
+        :sampler, :uint64,
+        :imageView, :uint64,
+        :imageLayout, :uint32,
+      )
+    end
+
+    class VulkanWriteDescriptorSet < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :dstSet, :uint64,
+        :dstBinding, :uint32,
+        :dstArrayElement, :uint32,
+        :descriptorCount, :uint32,
+        :descriptorType, :uint32,
+        :pImageInfo, :pointer,
+        :pBufferInfo, :pointer,
+        :pTexelBufferView, :pointer,
+      )
+    end
+
+    class VulkanPushConstantRange < FFI::Struct
+      layout(
+        :stageFlags, :uint32,
+        :offset, :uint32,
+        :size, :uint32,
+      )
+    end
+
+    class VulkanVertexInputBindingDescription < FFI::Struct
+      layout(
+        :binding, :uint32,
+        :stride, :uint32,
+        :inputRate, :uint32,
+      )
+    end
+
+    class VulkanVertexInputAttributeDescription < FFI::Struct
+      layout(
+        :location, :uint32,
+        :binding, :uint32,
+        :format, :uint32,
+        :offset, :uint32,
+      )
+    end
+
+    class VulkanStencilOpState < FFI::Struct
+      layout(
+        :failOp, :uint32,
+        :passOp, :uint32,
+        :depthFailOp, :uint32,
+        :compareOp, :uint32,
+        :compareMask, :uint32,
+        :writeMask, :uint32,
+        :reference, :uint32,
+      )
+    end
+
+    class VulkanPipelineDepthStencilStateCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :depthTestEnable, :uint32,
+        :depthWriteEnable, :uint32,
+        :depthCompareOp, :uint32,
+        :depthBoundsTestEnable, :uint32,
+        :stencilTestEnable, :uint32,
+        :front, VulkanStencilOpState,
+        :back, VulkanStencilOpState,
+        :minDepthBounds, :float,
+        :maxDepthBounds, :float,
+      )
+    end
+
   end
 end
