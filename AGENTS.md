@@ -26,6 +26,7 @@ Codex・Antigravity (AGY)・その他の実装エージェントに共通する�
 
 ## 4. 作業と検証
 
+- 親エージェントは [エージェント設定](docs/agent-setup.md) のネイティブ定義を利用し、必要なサブエージェントを起動時に明示的に割り当てる。サブエージェントは親からの担当範囲に従う。
 - サブエージェントの分担・AGY/Codex の交代は [SUBAGENTS.md](SUBAGENTS.md) に従い、着手時に [HANDOFF.md](HANDOFF.md) を確認する。
 - サブエージェントの委任、AGY/Codex の交代、実装の引き継ぎは [SUBAGENTS.md](SUBAGENTS.md) と [HANDOFF.md](HANDOFF.md) に従う。セッション開始時に Git の最新状態を確認する。
 - テストコードの生成・検証は [TESTING.md](TESTING.md) に従う。既存のテストを確認し、必要な自作実装と統合境界だけを試験する。
