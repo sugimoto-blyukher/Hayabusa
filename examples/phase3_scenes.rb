@@ -9,6 +9,7 @@ max_frames = nil
 width = 800
 height = 600
 transition_test = false
+transition_interval = 10.0
 no_audio = false
 
 options = OptionParser.new do |parser|
@@ -17,7 +18,10 @@ options = OptionParser.new do |parser|
   parser.on("--frames N", Integer, "Stop after N frames") { |value| max_frames = value }
   parser.on("--width W", Integer, "Initial window width (default: 800)") { |value| width = value }
   parser.on("--height H", Integer, "Initial window height (default: 600)") { |value| height = value }
-  parser.on("--transition-test", "Cycle TitleScene <-> GameplayScene to verify deferred GPU release") do
+  parser.on("--interval SEC", Float, "Seconds between automatic scene transitions (default: 10.0)") do |value|
+    transition_interval = value
+  end
+  parser.on("--transition-test", "Cycle TitleScene <-> GameplayScene at fixed frames for CI verification") do
     transition_test = true
   end
   parser.on("--no-audio", "Disable SDL3 audio playback") { no_audio = true }
@@ -28,6 +32,7 @@ begin
   raise OptionParser::InvalidArgument, ARGV.join(" ") unless ARGV.empty?
   raise OptionParser::InvalidArgument, "--frames must be >= 0" if max_frames && max_frames < 0
   raise OptionParser::InvalidArgument, "--width and --height must be > 0" if width <= 0 || height <= 0
+  raise OptionParser::InvalidArgument, "--interval must be > 0" unless transition_interval.finite? && transition_interval > 0.0
 rescue OptionParser::ParseError => error
   abort "#{error.message}\n#{options}"
 end
@@ -101,11 +106,33 @@ begin
     Hayabusa::Assets::WavDecoder.encode_pcm16(channels: 1, sample_rate: sample_rate, samples: samples)
   end
 
+  def generate_bgm_wav_bytes(sample_rate: 22_050)
+    # 4-second gentle looping arpeggio (C -> Am -> F -> G, 8 notes x 0.5s).
+    note_freqs = [261.63, 329.63, 392.00, 329.63, 220.00, 261.63, 349.23, 392.00]
+    note_duration = 0.5
+    samples_per_note = (sample_rate * note_duration).round
+    samples = Array.new(note_freqs.length * samples_per_note)
+    note_freqs.each_with_index do |freq, note_index|
+      base = note_index * samples_per_note
+      samples_per_note.times do |i|
+        progress = i.to_f / samples_per_note
+        attack = progress < 0.04 ? (progress / 0.04) : 1.0
+        release = progress > 0.85 ? ((1.0 - progress) / 0.15) : 1.0
+        env = attack * release
+        t = i.to_f / sample_rate
+        wave = Math.sin(2.0 * Math::PI * freq * t) + 0.3 * Math.sin(2.0 * Math::PI * (freq * 2.0) * t)
+        samples[base + i] = (wave * 4_500.0 * env).round
+      end
+    end
+    Hayabusa::Assets::WavDecoder.encode_pcm16(channels: 1, sample_rate: sample_rate, samples: samples)
+  end
+
   def write_procedural_assets(dir)
     title_png = File.join(dir, "title.png")
     crate_png = File.join(dir, "crate.png")
     crate_glb = File.join(dir, "crate.glb")
     chime_wav = File.join(dir, "chime.wav")
+    bgm_wav = File.join(dir, "bgm.wav")
 
     crate_png_bytes = generate_crate_png_bytes
     File.binwrite(title_png, generate_title_png_bytes)
@@ -118,8 +145,9 @@ begin
       )
     )
     File.binwrite(chime_wav, generate_chime_wav_bytes)
+    File.binwrite(bgm_wav, generate_bgm_wav_bytes)
 
-    { title_png: title_png, crate_glb: crate_glb, chime_wav: chime_wav }
+    { title_png: title_png, crate_glb: crate_glb, chime_wav: chime_wav, bgm_wav: bgm_wav }
   end
 
   class DemoScene < Hayabusa::Scene::Base
@@ -309,6 +337,10 @@ begin
     def draw(queue)
       return unless @mesh && @material
 
+      if @camera && @viewport[:width] > 0 && @viewport[:height] > 0
+        @camera.aspect = @viewport[:width].to_f / @viewport[:height].to_f
+      end
+
       @cube_entities.each do |id|
         next unless @world.alive?(id)
 
@@ -383,6 +415,7 @@ begin
         audio_engine = nil
         resource_manager = nil
         scene_manager = nil
+        bgm_handle = nil
         audio_enabled = !no_audio
 
         begin
@@ -393,6 +426,11 @@ begin
           resource_manager.register_loader(Hayabusa::Assets::PngTextureLoader.new)
           resource_manager.register_loader(Hayabusa::Assets::GltfMeshLoader.new)
           resource_manager.register_loader(Hayabusa::Assets::WavAudioLoader.new)
+
+          if audio_enabled
+            bgm_handle = resource_manager.load(asset_paths[:bgm_wav], media_type: :audio)
+            audio_engine.play(bgm_handle.resource, bus: :bgm, volume: 0.35, loop: true)
+          end
 
           scene_manager = Hayabusa::Scene::SceneManager.new
           queue = Hayabusa::Renderer::RenderQueue.new
@@ -419,6 +457,7 @@ begin
           scene_manager.apply_pending!
 
           loop_frames = 0
+          scene_elapsed = 0.0
           loop_runner = Hayabusa::Core::Loop.new
           stats = loop_runner.run(
             max_frames: max_frames,
@@ -452,6 +491,15 @@ begin
               scene_manager.update(dt)
               audio_engine.update if audio_enabled
               reaped_total += resource_manager.reap(renderer.completed_timeline_value)
+
+              unless transition_test
+                scene_elapsed += dt
+                if scene_elapsed >= transition_interval
+                  scene_elapsed -= transition_interval
+                  next_scene = scene_manager.current.is_a?(TitleScene) ? build_gameplay.call : build_title.call
+                  scene_manager.replace(next_scene)
+                end
+              end
             end,
             draw: lambda do |_alpha|
               queue.clear
@@ -478,6 +526,11 @@ begin
           )
           frames_drawn = stats.fetch(:frames)
         ensure
+          begin
+            bgm_handle&.dispose
+          rescue StandardError => error
+            warn "Hayabusa Phase 3: bgm_handle.dispose during cleanup failed: #{error.message}"
+          end
           begin
             scene_manager&.shutdown
           rescue StandardError => error

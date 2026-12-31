@@ -12,10 +12,10 @@ Phase 3 では、Phase 2 の `ForwardRenderer` と `ResourceManager` の上に�
 
 ## 統合デモの実行手順
 
-`examples/phase3_scenes.rb` は、一時ディレクトリへ手続き生成アセット（`title.png` / `crate.png` / `crate.glb` / `chime.wav`）を書き出し、`ResourceManager` 経由でロードして 2D の `TitleScene` と 3D + 2D HUD の `GameplayScene` を切り替える統合デモ。
+`examples/phase3_scenes.rb` は、一時ディレクトリへ手続き生成アセット（`title.png` / `crate.png` / `crate.glb` / `chime.wav` / `bgm.wav`）を書き出し、`ResourceManager` 経由でロードして 2D の `TitleScene` と 3D + 2D HUD の `GameplayScene` を切り替える統合デモ。通常実行ではループ BGM を常時再生しつつ 10 秒ごとにシーンを交互遷移する。
 
 ```sh
-# ウィンドウを閉じるまで実行
+# ウィンドウを閉じるまで実行（ループ BGM 再生＋10 秒ごとにシーン自動遷移）
 bundle exec ruby examples/phase3_scenes.rb --validation
 
 # 15 フレームで Title -> Gameplay -> Title の遷移と GPU 遅延解放を検証（ヘッドレス音声）
@@ -27,7 +27,8 @@ SDL_AUDIODRIVER=dummy bundle exec ruby examples/phase3_scenes.rb --validation --
 - `--validation` : `VK_LAYER_KHRONOS_validation` を有効化
 - `--frames N` : `N` フレーム描画後に終了（省略時はウィンドウ終了まで継続）
 - `--width W` / `--height H` : 初期ウィンドウサイズ（既定: `800x600`）
-- `--transition-test` : 規定フレームで `TitleScene` ↔ `GameplayScene` を遷移し、シーン退出時の `Handle#dispose` → `ResourceManager#evict_unused` → `ResourceManager#reap` による遅延解放を検証
+- `--interval SEC` : 通常実行時の自動シーン遷移間隔（秒、既定: `10.0`）
+- `--transition-test` : CI 検証用に規定フレーム（5/10 フレーム）で `TitleScene` ↔ `GameplayScene` を遷移し、シーン退出時の `Handle#dispose` → `ResourceManager#evict_unused` → `ResourceManager#reap` による遅延解放を検証
 - `--no-audio` : SDL3 オーディオ再生を無効化
 
 ### Xvfb + lavapipe での実行（Linux ヘッドレス環境）
