@@ -13,19 +13,21 @@ module Hayabusa
       end
 
       def initialize(title:, width:, height:)
+        raise "SDL video must run on the main thread" unless Thread.current == Thread.main
         @initialized = false
         @loaded = false
         @window = nil
-        raise "SDL_Init failed: #{SDL3.SDL_GetError}" unless SDL3.SDL_Init(SDL3::INIT_VIDEO)
+        raise "SDL_InitSubSystem failed: #{SDL3.SDL_GetError}" unless SDL3.SDL_InitSubSystem(SDL3::INIT_VIDEO)
         @initialized = true
+        completed = false
         begin
           raise "SDL_Vulkan_LoadLibrary failed: #{SDL3.SDL_GetError}" unless SDL3.SDL_Vulkan_LoadLibrary(nil)
           @loaded = true
           @window = SDL3.SDL_CreateWindow(title, width, height, SDL3::WINDOW_VULKAN)
           raise "SDL_CreateWindow failed: #{SDL3.SDL_GetError}" if @window.null?
-        rescue Exception
-          close
-          raise
+          completed = true
+        ensure
+          close unless completed
         end
       end
 
@@ -51,15 +53,16 @@ module Hayabusa
       end
 
       def destroy_vulkan_surface(instance, surface)
-        SDL3.SDL_Vulkan_DestroySurface(instance, surface, nil)
+        SDL3.SDL_Vulkan_DestroySurface(instance, FFI::Pointer.new(surface), nil)
       end
 
       def close
+        raise "SDL video must run on the main thread" unless Thread.current == Thread.main
         SDL3.SDL_DestroyWindow(@window) if @window && !@window.null?
         @window = nil
         SDL3.SDL_Vulkan_UnloadLibrary if @loaded
         @loaded = false
-        SDL3.SDL_Quit if @initialized
+        SDL3.SDL_QuitSubSystem(SDL3::INIT_VIDEO) if @initialized
         @initialized = false
       end
     end
