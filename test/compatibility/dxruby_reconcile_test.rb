@@ -296,4 +296,104 @@ class DxrubyReconcileTest < Minitest::Test
       assert_includes missing_err, "Failed to load dxruby"
     end
   end
+
+  def test_rejects_duplicate_methods_with_different_signatures
+    Dir.mktmpdir("hayabusa-dxruby-dup-sig-") do |tmpdir|
+      csv_path = File.join(tmpdir, "duplicate_sig.csv")
+      File.write(csv_path, <<~CSV)
+        owner,kind,declaration,status,source
+        Image,method,"draw(x, y)",unimplemented,dummy:1
+        DXRuby::Image,method,"draw(x, y, img)",unimplemented,dummy:2
+      CSV
+
+      _out, err, status = Open3.capture3(RbConfig.ruby, RECONCILE_SCRIPT, "--matrix", csv_path)
+      assert_equal 1, status.exitstatus
+      assert_match(/duplicate entry/, err)
+    end
+  end
+
+  def test_reconciles_public_initialize_without_runtime_only_false_positive
+    Dir.mktmpdir("hayabusa-dxruby-public-init-") do |tmpdir|
+      File.write(File.join(tmpdir, "dxruby.rb"), <<~RUBY)
+        class Image
+          def initialize(width, height); end
+          public :initialize
+        end
+      RUBY
+
+      runtime_json = File.join(tmpdir, "runtime.json")
+      _out, err, dump_status = Open3.capture3(
+        RbConfig.ruby, "-I#{tmpdir}", DUMP_SCRIPT, "--output", runtime_json
+      )
+      assert dump_status.success?, "dump_runtime_api.rb failed: #{err}"
+
+      csv_path = File.join(tmpdir, "matrix.csv")
+      File.write(csv_path, <<~CSV)
+        owner,kind,declaration,status,source
+        unqualified,class,Image,unimplemented,dummy:1
+        Image,method,"self.new(width, height)",unimplemented,dummy:2
+      CSV
+
+      out, rec_err, status = Open3.capture3(
+        RbConfig.ruby, RECONCILE_SCRIPT, "--matrix", csv_path, "--runtime", runtime_json, "--json", "--strict"
+      )
+      assert_equal 0, status.exitstatus, "expected strict mode 0, stderr: #{rec_err}"
+      reconciliation = JSON.parse(out).fetch("reconciliation")
+      assert_equal 1, reconciliation.dig("summary", "methods", "matched")
+      assert_equal 0, reconciliation.dig("summary", "methods", "runtime_only")
+
+      methods_only_json = File.join(tmpdir, "methods_only.json")
+      File.write(methods_only_json, JSON.generate({
+        "types" => [{ "name" => "DXRuby::Image", "aliases" => ["Image"], "kind" => "class" }],
+        "methods" => [
+          { "owner" => "DXRuby::Image", "scope" => "instance", "name" => "initialize", "arity" => 2, "parameters" => %w[req req] }
+        ],
+        "private_hooks" => [],
+        "constants" => []
+      }))
+
+      out2, rec_err2, status2 = Open3.capture3(
+        RbConfig.ruby, RECONCILE_SCRIPT, "--matrix", csv_path, "--runtime", methods_only_json, "--json", "--strict"
+      )
+      assert_equal 0, status2.exitstatus, "expected strict mode 0 for methods-only hook, stderr: #{rec_err2}"
+      reconciliation2 = JSON.parse(out2).fetch("reconciliation")
+      assert_equal 1, reconciliation2.dig("summary", "methods", "matched")
+      assert_equal 0, reconciliation2.dig("summary", "methods", "runtime_only")
+      assert_equal "instance_method:initialize", reconciliation2.dig("methods", "matched", 0, "matched_via")
+    end
+  end
+
+  def test_reconciles_methods_with_dxruby_prefixed_csv_owner
+    Dir.mktmpdir("hayabusa-dxruby-prefixed-owner-") do |tmpdir|
+      runtime_json = File.join(tmpdir, "runtime.json")
+      File.write(runtime_json, JSON.generate({
+        "types" => [{ "name" => "Image", "aliases" => ["DXRuby::Image"], "kind" => "class" }],
+        "methods" => [
+          { "owner" => "Image", "scope" => "instance", "name" => "draw", "arity" => 2, "parameters" => %w[req req] }
+        ],
+        "private_hooks" => [
+          { "owner" => "Image", "name" => "initialize", "arity" => 2, "parameters" => %w[req req] }
+        ],
+        "constants" => []
+      }))
+
+      csv_path = File.join(tmpdir, "matrix.csv")
+      File.write(csv_path, <<~CSV)
+        owner,kind,declaration,status,source
+        DXRuby,class,Image,unimplemented,dummy:1
+        DXRuby::Image,method,"self.new(width, height)",unimplemented,dummy:2
+        DXRuby::Image,method,"draw(x, y)",unimplemented,dummy:3
+      CSV
+
+      out, err, status = Open3.capture3(
+        RbConfig.ruby, RECONCILE_SCRIPT, "--matrix", csv_path, "--runtime", runtime_json, "--json", "--strict"
+      )
+      assert_equal 0, status.exitstatus, "expected strict mode 0, stderr: #{err}"
+
+      reconciliation = JSON.parse(out).fetch("reconciliation")
+      assert_equal 2, reconciliation.dig("summary", "methods", "matched")
+      assert_equal 0, reconciliation.dig("summary", "methods", "manual_only")
+      assert_equal 0, reconciliation.dig("summary", "methods", "runtime_only")
+    end
+  end
 end

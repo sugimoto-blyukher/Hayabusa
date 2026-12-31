@@ -41,11 +41,20 @@ rescue OptionParser::ParseError => e
   exit 1
 end
 
+def own_autoload?(mod, name)
+  # Module#autoload? gained its 2nd (inherit) argument in Ruby 2.7; Ruby 2.6 only accepts 1.
+  if Module.instance_method(:autoload?).arity == 1
+    mod.const_defined?(name, false) && mod.autoload?(name)
+  else
+    mod.autoload?(name, false)
+  end
+end
+
 def resolve_constant_path(path)
   current = Object
   path.split("::").each do |segment|
     return nil unless current.is_a?(Module)
-    return nil if current.autoload?(segment)
+    return nil if own_autoload?(current, segment)
     return nil unless current.const_defined?(segment, false)
 
     current = current.const_get(segment, false)
@@ -145,7 +154,7 @@ KNOWN_TYPE_PATHS.each do |path|
 end
 
 top_level_added.each do |sym|
-  next if Object.autoload?(sym)
+  next if own_autoload?(Object, sym)
 
   val = begin
     Object.const_get(sym)
@@ -170,7 +179,7 @@ until queue.empty?
   owner_name = entry_display_name(types_by_id[mod.object_id])
 
   mod.constants(false).sort.each do |sym|
-    next if mod.autoload?(sym)
+    next if own_autoload?(mod, sym)
 
     val = begin
       mod.const_get(sym, false)
@@ -200,12 +209,13 @@ private_hooks = []
 sorted_entries.each do |entry|
   mod = entry[:mod]
   type_name = entry_display_name(entry)
+  is_class = mod.is_a?(Class)
 
   types << {
     "name" => type_name,
     "aliases" => entry[:aliases].sort,
-    "kind" => mod.is_a?(Class) ? "class" : "module",
-    "superclass" => mod.is_a?(Class) ? mod.superclass&.name : nil,
+    "kind" => is_class ? "class" : "module",
+    "superclass" => is_class ? mod.superclass&.name : nil,
     "ancestors" => mod.ancestors.map(&:name).compact
   }
 
@@ -221,6 +231,8 @@ sorted_entries.each do |entry|
   end
 
   mod.instance_methods(false).sort.each do |sym|
+    next if is_class && LIFECYCLE_HOOKS.include?(sym)
+
     m = mod.instance_method(sym)
     methods << {
       "owner" => type_name,
@@ -231,17 +243,21 @@ sorted_entries.each do |entry|
     }
   end
 
-  defined_private = mod.private_instance_methods(false)
-  LIFECYCLE_HOOKS.each do |hook|
-    next unless defined_private.include?(hook)
+  if is_class
+    # C extensions sometimes register initialize/initialize_copy with rb_define_method
+    # (public) instead of rb_define_private_method, so check both visibilities here.
+    defined_hooks = mod.private_instance_methods(false) | mod.instance_methods(false)
+    LIFECYCLE_HOOKS.each do |hook|
+      next unless defined_hooks.include?(hook)
 
-    m = mod.instance_method(hook)
-    private_hooks << {
-      "owner" => type_name,
-      "name" => hook.to_s,
-      "arity" => m.arity,
-      "parameters" => serialize_parameters(m.parameters)
-    }
+      m = mod.instance_method(hook)
+      private_hooks << {
+        "owner" => type_name,
+        "name" => hook.to_s,
+        "arity" => m.arity,
+        "parameters" => serialize_parameters(m.parameters)
+      }
+    end
   end
 end
 
@@ -260,7 +276,8 @@ json_text = JSON.pretty_generate(payload) + "\n"
 
 if options[:output]
   begin
-    File.write(options[:output], json_text, encoding: "UTF-8")
+    # Binary UTF-8 avoids LF->CRLF conversion and CP932 transcoding errors on Windows.
+    File.open(options[:output], "wb:UTF-8") { |f| f.write(json_text) }
   rescue SystemCallError => e
     warn "Failed to write #{options[:output]}: #{e.message}"
     exit 1

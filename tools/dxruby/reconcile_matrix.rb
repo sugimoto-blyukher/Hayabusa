@@ -114,18 +114,26 @@ def load_and_validate_matrix(path)
       errors << "Line #{line}: invalid status '#{values['status']}'"
     end
 
-    key = [values["owner"], values["kind"], values["declaration"]]
-    if seen[key]
-      errors << "Line #{line}: duplicate entry (#{key.join(', ')}) first seen at line #{seen[key]}"
-    else
-      seen[key] = line
-    end
-
     if values["kind"] == "method"
       begin
         values["parsed_method"] = parse_method_declaration(values["declaration"])
       rescue ValidationError => e
         errors << "Line #{line}: #{e.message}"
+      end
+    end
+
+    parsed = values["parsed_method"]
+    unless values["kind"] == "method" && parsed.nil?
+      key = if parsed && !parsed[:dynamic]
+              [normalize_type_name(values["owner"]), parsed[:scope], parsed[:name]]
+            else
+              [normalize_type_name(values["owner"]), values["kind"], values["declaration"]]
+            end
+
+      if seen[key]
+        errors << "Line #{line}: duplicate entry (#{key.join(', ')}) first seen at line #{seen[key]}"
+      else
+        seen[key] = line
       end
     end
 
@@ -187,26 +195,61 @@ def load_runtime_json(path)
   data
 end
 
-def match_lifecycle_hook(row, parsed, runtime_types_by_name, private_hooks_index)
+def resolve_owner_candidates(owner, runtime_types_by_name)
+  norm_owner = normalize_type_name(owner)
+  candidates = [owner, norm_owner]
+  rt = runtime_types_by_name[owner] || runtime_types_by_name[norm_owner]
+  if rt
+    ([rt["name"]] + (rt["aliases"] || [])).each do |name|
+      candidates << name
+      candidates << normalize_type_name(name)
+    end
+  end
+  candidates.uniq
+end
+
+def find_runtime_method(owner_candidates, scope, name, runtime_methods_index)
+  owner_candidates.each do |candidate|
+    rm = runtime_methods_index[[candidate, scope, name]]
+    return rm if rm
+  end
+  nil
+end
+
+def find_lifecycle_hook(owner_candidates, hook_names, private_hooks_index, runtime_methods_index)
+  hook_names.each do |hook_name|
+    owner_candidates.each do |candidate|
+      hook = private_hooks_index[[candidate, hook_name]]
+      return { hook: hook, matched_via: "private_hook:#{hook_name}" } if hook
+    end
+
+    owner_candidates.each do |candidate|
+      rm = runtime_methods_index[[candidate, "instance", hook_name]]
+      return { hook: rm, matched_via: "instance_method:#{hook_name}" } if rm
+    end
+  end
+
+  nil
+end
+
+def match_lifecycle_hook(row, parsed, runtime_types_by_name, private_hooks_index, runtime_methods_index)
   owner = row["owner"]
+  owner_candidates = resolve_owner_candidates(owner, runtime_types_by_name)
 
   if parsed[:scope] == "singleton" && parsed[:name] == "new"
-    rt = runtime_types_by_name[owner]
+    rt = runtime_types_by_name[owner] || runtime_types_by_name[normalize_type_name(owner)]
     return nil unless rt && rt["kind"] == "class"
 
-    return private_hooks_index[[owner, "initialize"]]
+    return find_lifecycle_hook(owner_candidates, %w[initialize], private_hooks_index, runtime_methods_index)
   end
 
   if parsed[:scope] == "instance" && (parsed[:name] == "dup" || parsed[:name] == "clone")
     # Ruby's Kernel#dup and Kernel#clone are inherited by every object and delegate
-    # to private hooks (initialize_copy / initialize_dup / initialize_clone) rather
-    # than defining public dup/clone in instance_methods(false). Match only when
-    # the target class explicitly defines one of these copy hooks itself.
+    # to lifecycle hooks (initialize_copy / initialize_dup / initialize_clone) rather
+    # than defining dup/clone in instance_methods(false). Match both private hooks
+    # and public instance-method hooks (e.g. C extensions using rb_define_method).
     hook_names = parsed[:name] == "dup" ? %w[initialize_dup initialize_copy] : %w[initialize_clone initialize_copy]
-    hook_names.each do |hook_name|
-      hook = private_hooks_index[[owner, hook_name]]
-      return hook if hook
-    end
+    return find_lifecycle_hook(owner_candidates, hook_names, private_hooks_index, runtime_methods_index)
   end
 
   nil
@@ -297,7 +340,8 @@ def reconcile(rows, runtime_data)
       next
     end
 
-    rm = runtime_methods_index[[row["owner"], parsed[:scope], parsed[:name]]]
+    owner_candidates = resolve_owner_candidates(row["owner"], runtime_types_by_name)
+    rm = find_runtime_method(owner_candidates, parsed[:scope], parsed[:name], runtime_methods_index)
     if rm
       matched_methods << {
         "owner" => row["owner"],
@@ -313,18 +357,28 @@ def reconcile(rows, runtime_data)
       next
     end
 
-    hook = match_lifecycle_hook(row, parsed, runtime_types_by_name, private_hooks_index)
-    if hook
+    hook_match = match_lifecycle_hook(
+      row, parsed, runtime_types_by_name, private_hooks_index, runtime_methods_index
+    )
+    if hook_match
+      hook = hook_match[:hook]
       matched_methods << {
         "owner" => row["owner"],
         "scope" => parsed[:scope],
         "name" => parsed[:name],
         "declaration" => row["declaration"],
         "runtime_owner" => hook["owner"],
-        "matched_via" => "private_hook:#{hook['name']}",
+        "matched_via" => hook_match[:matched_via],
         "arity" => hook["arity"],
         "parameters" => hook["parameters"]
       }
+      hook_rm = find_runtime_method(
+        resolve_owner_candidates(hook["owner"], runtime_types_by_name),
+        "instance",
+        hook["name"],
+        runtime_methods_index
+      )
+      matched_runtime_methods[[hook_rm["owner"], "instance", hook_rm["name"]]] = true if hook_rm
     else
       manual_only_methods << {
         "owner" => row["owner"],
