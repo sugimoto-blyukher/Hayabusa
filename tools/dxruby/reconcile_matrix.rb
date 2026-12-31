@@ -46,6 +46,12 @@ rescue OptionParser::ParseError => e
   exit 1
 end
 
+if options[:strict] && (options[:runtime].nil? || options[:runtime].empty?)
+  warn "--strict requires --runtime"
+  warn parser.banner
+  exit 1
+end
+
 def parse_method_declaration(declaration)
   return { dynamic: true, scope: nil, name: declaration } if declaration == "setter/getter"
 
@@ -172,6 +178,10 @@ def load_runtime_json(path)
          data["methods"].is_a?(Array) &&
          data["constants"].is_a?(Array)
     raise ValidationError, "Invalid runtime JSON schema in #{path}: expected keys 'types', 'methods', 'constants'"
+  end
+
+  if data.key?("private_hooks") && !data["private_hooks"].is_a?(Array)
+    raise ValidationError, "Invalid runtime JSON schema in #{path}: optional key 'private_hooks' must be an Array"
   end
 
   data
@@ -352,13 +362,20 @@ def reconcile(rows, runtime_data)
 
   matched_constants = []
   manual_only_constants = []
-  csv_constant_names = {}
+  matched_constant_exposures = {}
 
   rows.select { |r| r["kind"] == "constant" }.each do |row|
     name = row["declaration"]
-    csv_constant_names[name] = true
-    exposures = runtime_constants_by_name[name]
-    if exposures && !exposures.empty?
+    all_exposures = runtime_constants_by_name[name] || []
+    exposures = if row["owner"] == "unqualified"
+                  all_exposures
+                else
+                  norm_row_owner = normalize_type_name(row["owner"])
+                  all_exposures.select { |e| normalize_type_name(e["owner"]) == norm_row_owner }
+                end
+
+    if !exposures.empty?
+      exposures.each { |e| matched_constant_exposures[e.object_id] = true }
       matched_constants << {
         "name" => name,
         "csv_owner" => row["owner"],
@@ -377,9 +394,9 @@ def reconcile(rows, runtime_data)
 
   runtime_only_constants = []
   runtime_constants_by_name.keys.sort.each do |name|
-    next if csv_constant_names[name]
+    exposures = runtime_constants_by_name[name].reject { |e| matched_constant_exposures[e.object_id] }
+    next if exposures.empty?
 
-    exposures = runtime_constants_by_name[name]
     runtime_only_constants << {
       "name" => name,
       "owners" => exposures.map { |e| e["owner"] }.uniq,
@@ -510,7 +527,10 @@ def print_human_report(matrix_path, stats, reconciliation)
   unless constants["manual_only"].empty?
     puts ""
     puts "Manual-only constants (#{constants['manual_only'].size}):"
-    constants["manual_only"].each { |c| puts "  - #{c['name']} (#{c['source']})" }
+    constants["manual_only"].each do |c|
+      label = c["owner"] == "unqualified" ? c["name"] : "#{c['owner']}::#{c['name']}"
+      puts "  - #{label} (#{c['source']})"
+    end
   end
   unless constants["runtime_only"].empty?
     puts ""
