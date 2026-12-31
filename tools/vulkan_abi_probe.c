@@ -65,9 +65,11 @@ int main(void) {
            offsetof(VkDeviceCreateInfo, enabledExtensionCount),
            offsetof(VkDeviceCreateInfo, ppEnabledExtensionNames),
            offsetof(VkDeviceCreateInfo, pEnabledFeatures));
-    printf("physical_device_properties %zu %zu %zu\n",
+    printf("physical_device_properties %zu %zu %zu %zu %zu\n",
            sizeof(VkPhysicalDeviceProperties),
            offsetof(VkPhysicalDeviceProperties, apiVersion),
+           offsetof(VkPhysicalDeviceProperties, deviceType),
+           sizeof(((VkPhysicalDeviceProperties *)0)->deviceType),
            offsetof(VkPhysicalDeviceProperties, deviceName));
     printf("queue_family_properties %zu %zu %zu\n",
            sizeof(VkQueueFamilyProperties),
@@ -85,5 +87,10 @@ int main(void) {
     printf("VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES %d\n", (int)VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES);
     printf("VK_QUEUE_GRAPHICS_BIT %d\n", (int)VK_QUEUE_GRAPHICS_BIT);
     printf("VK_MAX_PHYSICAL_DEVICE_NAME_SIZE %d\n", (int)VK_MAX_PHYSICAL_DEVICE_NAME_SIZE);
+    printf("VK_PHYSICAL_DEVICE_TYPE_OTHER %d\n", (int)VK_PHYSICAL_DEVICE_TYPE_OTHER);
+    printf("VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU %d\n", (int)VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU);
+    printf("VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU %d\n", (int)VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU);
+    printf("VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU %d\n", (int)VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU);
+    printf("VK_PHYSICAL_DEVICE_TYPE_CPU %d\n", (int)VK_PHYSICAL_DEVICE_TYPE_CPU);
     return 0;
 }

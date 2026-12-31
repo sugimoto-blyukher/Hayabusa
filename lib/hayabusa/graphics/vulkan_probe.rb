@@ -27,7 +27,28 @@ module Hayabusa
       VK_MAX_PHYSICAL_DEVICE_NAME_SIZE = 256
       VK_PHYSICAL_DEVICE_PROPERTIES_SIZE = 824
       VK_PHYSICAL_DEVICE_PROPERTIES_API_VERSION_OFFSET = 0
+      VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_TYPE_OFFSET = 16
+      VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_TYPE_SIZE = 4
       VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_NAME_OFFSET = 20
+      VK_PHYSICAL_DEVICE_TYPE_OTHER = 0
+      VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU = 1
+      VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU = 2
+      VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU = 3
+      VK_PHYSICAL_DEVICE_TYPE_CPU = 4
+      PHYSICAL_DEVICE_TYPE_NAMES = {
+        VK_PHYSICAL_DEVICE_TYPE_OTHER => :other,
+        VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU => :integrated_gpu,
+        VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU => :discrete_gpu,
+        VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU => :virtual_gpu,
+        VK_PHYSICAL_DEVICE_TYPE_CPU => :cpu
+      }.freeze
+      PHYSICAL_DEVICE_TYPE_PRIORITY = {
+        VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU => 0,
+        VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU => 1,
+        VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU => 2,
+        VK_PHYSICAL_DEVICE_TYPE_OTHER => 3,
+        VK_PHYSICAL_DEVICE_TYPE_CPU => 4
+      }.freeze
       VK_QUEUE_FAMILY_PROPERTIES_SIZE = 24
       VK_QUEUE_FAMILY_PROPERTIES_QUEUE_FLAGS_OFFSET = 0
       VK_QUEUE_FAMILY_PROPERTIES_QUEUE_COUNT_OFFSET = 4
@@ -59,10 +80,20 @@ module Hayabusa
           timeline_semaphore
       end
 
+      def self.device_type_name(device_type)
+        PHYSICAL_DEVICE_TYPE_NAMES.fetch(device_type, :unknown)
+      end
+
       def self.select_device(devices)
         supported = devices.select { |device| device[:supported] }
-        supported.find { |device| device[:graphics_queue_family] == device[:present_queue_family] } ||
-          supported.first
+        return nil if supported.empty?
+
+        supported.each_with_index.min_by do |device, index|
+          cpu_penalty = device[:device_type] == VK_PHYSICAL_DEVICE_TYPE_CPU ? 1 : 0
+          same_queue = device[:graphics_queue_family] == device[:present_queue_family] ? 0 : 1
+          type_priority = PHYSICAL_DEVICE_TYPE_PRIORITY.fetch(device[:device_type], PHYSICAL_DEVICE_TYPE_PRIORITY.length)
+          [cpu_penalty, same_queue, type_priority, index]
+        end.first
       end
 
       def initialize(window, validation:)
@@ -106,6 +137,8 @@ module Hayabusa
           physical_devices: devices,
           selected_device: {
             name: selected[:name],
+            device_type: selected[:device_type],
+            device_type_name: selected[:device_type_name],
             api_version: selected[:api_version],
             graphics_queue_family: selected[:graphics_queue_family],
             present_queue_family: selected[:present_queue_family],
@@ -189,20 +222,9 @@ module Hayabusa
       end
 
       def enumerate_devices(instance, surface)
-        enumerate = function("vkEnumeratePhysicalDevices", [:pointer, :pointer, :pointer], :int32, instance)
-        count = FFI::MemoryPointer.new(:uint32)
-        result = enumerate.call(instance, count, FFI::Pointer::NULL)
-        check("vkEnumeratePhysicalDevices", result)
-        total = count.read_uint32
-        return [[], []] if total.zero?
+        device_handles = enumerate_physical_device_handles(instance)
+        return [[], []] if device_handles.empty?
 
-        handles = FFI::MemoryPointer.new(:pointer, total)
-        result = enumerate.call(instance, count, handles)
-        raise VulkanError, "vkEnumeratePhysicalDevices returned VK_INCOMPLETE while filling the allocated handle array" if result == VK_INCOMPLETE
-        check("vkEnumeratePhysicalDevices", result)
-
-        available = [count.read_uint32, handles.size / FFI::Pointer.size].min
-        device_handles = Array.new(available) { |index| handles.get_pointer(index * FFI::Pointer.size) }
         devices = device_handles.map do |device|
           properties = physical_device_properties(device)
           graphics_family, present_family = queue_families(device, surface)
@@ -217,6 +239,8 @@ module Hayabusa
           )
           {
             name: properties[:name],
+            device_type: properties[:device_type],
+            device_type_name: self.class.device_type_name(properties[:device_type]),
             api_version: format_version(properties[:api_version]),
             graphics_queue_family: graphics_family,
             present_queue_family: present_family,
@@ -229,11 +253,33 @@ module Hayabusa
         [devices, device_handles]
       end
 
+      def enumerate_physical_device_handles(instance)
+        enumerate = function("vkEnumeratePhysicalDevices", [:pointer, :pointer, :pointer], :int32, instance)
+        count = FFI::MemoryPointer.new(:uint32)
+
+        MAX_ENUMERATION_RETRIES.times do
+          check("vkEnumeratePhysicalDevices", enumerate.call(instance, count, FFI::Pointer::NULL))
+          total = count.read_uint32
+          return [] if total.zero?
+
+          handles = FFI::MemoryPointer.new(:pointer, total)
+          result = enumerate.call(instance, count, handles)
+          next if result == VK_INCOMPLETE
+
+          check("vkEnumeratePhysicalDevices", result)
+          available = [count.read_uint32, total].min
+          return Array.new(available) { |index| handles.get_pointer(index * FFI::Pointer.size) }
+        end
+
+        raise VulkanError, "vkEnumeratePhysicalDevices repeatedly returned VK_INCOMPLETE"
+      end
+
       def physical_device_properties(device)
         bytes = FFI::MemoryPointer.new(:char, VK_PHYSICAL_DEVICE_PROPERTIES_SIZE)
         function("vkGetPhysicalDeviceProperties", [:pointer, :pointer], :void).call(device, bytes)
         {
           api_version: bytes.get_uint32(VK_PHYSICAL_DEVICE_PROPERTIES_API_VERSION_OFFSET),
+          device_type: bytes.get_uint32(VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_TYPE_OFFSET),
           name: bytes.get_bytes(VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_NAME_OFFSET, VK_MAX_PHYSICAL_DEVICE_NAME_SIZE).split("\0", 2).first
         }
       end

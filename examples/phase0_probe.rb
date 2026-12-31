@@ -28,10 +28,10 @@ begin
   info.fetch(:physical_devices).each do |device|
     graphics = device.fetch(:graphics_queue_family) || "none"
     present = device.fetch(:present_queue_family) || "none"
-    puts "#{device.fetch(:name)} (Vulkan #{device.fetch(:api_version)}, graphics queue #{graphics}, present queue #{present}, swapchain #{device.fetch(:swapchain_supported)}, timeline_semaphore #{device.fetch(:timeline_semaphore)}, descriptor_indexing #{device.fetch(:descriptor_indexing)}, supported #{device.fetch(:supported)})"
+    puts "#{device.fetch(:name)} (type #{device.fetch(:device_type_name)}, Vulkan #{device.fetch(:api_version)}, graphics queue #{graphics}, present queue #{present}, swapchain #{device.fetch(:swapchain_supported)}, timeline_semaphore #{device.fetch(:timeline_semaphore)}, descriptor_indexing #{device.fetch(:descriptor_indexing)}, supported #{device.fetch(:supported)})"
   end
   selected = info.fetch(:selected_device)
-  puts "Selected device: #{selected.fetch(:name)} (graphics queue #{selected.fetch(:graphics_queue_family)}, present queue #{selected.fetch(:present_queue_family)}, logical device #{selected.fetch(:logical_device_created) ? 'created' : 'not created'})"
+  puts "Selected device: #{selected.fetch(:name)} (type #{selected.fetch(:device_type_name)}, graphics queue #{selected.fetch(:graphics_queue_family)}, present queue #{selected.fetch(:present_queue_family)}, logical device #{selected.fetch(:logical_device_created) ? 'created' : 'not created'})"
 rescue LoadError, StandardError => error
   abort "Hayabusa Phase 0: #{error.message}"
 end

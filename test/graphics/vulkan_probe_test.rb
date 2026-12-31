@@ -56,6 +56,90 @@ class VulkanProbeTest < Minitest::Test
     assert_nil probe.select_device([unsupported])
   end
 
+  def test_select_device_prefers_hardware_gpu_over_cpu
+    probe = Hayabusa::Graphics::VulkanProbe
+    cpu = {
+      name: "llvmpipe",
+      device_type: probe::VK_PHYSICAL_DEVICE_TYPE_CPU,
+      graphics_queue_family: 0,
+      present_queue_family: 0,
+      supported: true
+    }
+    other = {
+      name: "Other",
+      device_type: probe::VK_PHYSICAL_DEVICE_TYPE_OTHER,
+      graphics_queue_family: 0,
+      present_queue_family: 0,
+      supported: true
+    }
+    virtual = {
+      name: "VirtualGPU",
+      device_type: probe::VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU,
+      graphics_queue_family: 0,
+      present_queue_family: 0,
+      supported: true
+    }
+    integrated = {
+      name: "IntegratedGPU",
+      device_type: probe::VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU,
+      graphics_queue_family: 0,
+      present_queue_family: 0,
+      supported: true
+    }
+    discrete = {
+      name: "DiscreteGPU",
+      device_type: probe::VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU,
+      graphics_queue_family: 0,
+      present_queue_family: 0,
+      supported: true
+    }
+
+    assert_same discrete, probe.select_device([cpu, other, virtual, integrated, discrete])
+    assert_same integrated, probe.select_device([cpu, other, virtual, integrated])
+    assert_same virtual, probe.select_device([cpu, other, virtual])
+    assert_same other, probe.select_device([cpu, other])
+  end
+
+  def test_select_device_prefers_non_cpu_over_cpu_even_with_separate_queues
+    probe = Hayabusa::Graphics::VulkanProbe
+    separate_discrete = {
+      name: "DiscreteGPU",
+      device_type: probe::VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU,
+      graphics_queue_family: 0,
+      present_queue_family: 1,
+      supported: true
+    }
+    unified_cpu = {
+      name: "llvmpipe",
+      device_type: probe::VK_PHYSICAL_DEVICE_TYPE_CPU,
+      graphics_queue_family: 0,
+      present_queue_family: 0,
+      supported: true
+    }
+
+    assert_same separate_discrete, probe.select_device([unified_cpu, separate_discrete])
+  end
+
+  def test_select_device_prefers_same_queue_among_non_cpu_devices
+    probe = Hayabusa::Graphics::VulkanProbe
+    separate_discrete = {
+      name: "DiscreteGPU",
+      device_type: probe::VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU,
+      graphics_queue_family: 0,
+      present_queue_family: 1,
+      supported: true
+    }
+    unified_integrated = {
+      name: "IntegratedGPU",
+      device_type: probe::VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU,
+      graphics_queue_family: 0,
+      present_queue_family: 0,
+      supported: true
+    }
+
+    assert_same unified_integrated, probe.select_device([separate_discrete, unified_integrated])
+  end
+
   def test_run_succeeds_without_descriptor_indexing
     events = []
     captured = {}
@@ -189,6 +273,52 @@ class VulkanProbeTest < Minitest::Test
     assert_equal %i[destroy_device destroy_vulkan_surface destroy_instance], events
   end
 
+  def test_run_passes_api_version_and_timeline_semaphore_and_reads_device_type
+    events = []
+    captured = {}
+    window = build_fake_window(
+      events,
+      surface_handle: 0x2000,
+      device_type: Hayabusa::Graphics::VulkanProbe::VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU,
+      captured: captured
+    )
+
+    report = Hayabusa::Graphics::VulkanProbe.run(window)
+
+    assert_equal Hayabusa::Graphics::VulkanProbe::VK_API_VERSION_1_2, captured[:instance_api_version]
+    assert_equal 1, captured[:device_timeline_semaphore]
+    assert_equal Hayabusa::Graphics::VulkanProbe::VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU,
+                 report[:selected_device][:device_type]
+    assert_equal :integrated_gpu, report[:selected_device][:device_type_name]
+    assert_equal %i[destroy_device destroy_vulkan_surface destroy_instance], events
+  end
+
+  def test_run_retries_physical_device_enumeration_on_vk_incomplete
+    events = []
+    window = build_fake_window(events, surface_handle: 0x2000, device_incomplete_count: 2)
+
+    report = Hayabusa::Graphics::VulkanProbe.run(window)
+
+    assert_equal true, report[:selected_device][:logical_device_created]
+    assert_equal %i[destroy_device destroy_vulkan_surface destroy_instance], events
+  end
+
+  def test_run_fails_when_physical_device_enumeration_exceeds_retry_limit
+    events = []
+    window = build_fake_window(
+      events,
+      surface_handle: 0x2000,
+      device_incomplete_count: Hayabusa::Graphics::VulkanProbe::MAX_ENUMERATION_RETRIES
+    )
+
+    error = assert_raises(Hayabusa::Graphics::VulkanError) do
+      Hayabusa::Graphics::VulkanProbe.run(window)
+    end
+
+    assert_match(/vkEnumeratePhysicalDevices repeatedly returned VK_INCOMPLETE/, error.message)
+    assert_equal %i[destroy_vulkan_surface destroy_instance], events
+  end
+
   def test_run_fails_when_device_extension_enumeration_exceeds_retry_limit
     events = []
     window = build_fake_window(
@@ -239,8 +369,10 @@ class VulkanProbeTest < Minitest::Test
     loader_version: Hayabusa::Graphics::VulkanProbe::VK_API_VERSION_1_2,
     create_instance_result: Hayabusa::Graphics::VulkanProbe::VK_SUCCESS,
     device_api_version: Hayabusa::Graphics::VulkanProbe::VK_API_VERSION_1_2,
+    device_type: Hayabusa::Graphics::VulkanProbe::VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU,
     expose_features2: true,
     queue_families: [{ flags: Hayabusa::Graphics::VulkanProbe::VK_QUEUE_GRAPHICS_BIT, count: 1, present: 1 }],
+    device_incomplete_count: 0,
     extension_incomplete_count: 0,
     create_device_result: Hayabusa::Graphics::VulkanProbe::VK_SUCCESS,
     captured: {}
@@ -260,6 +392,11 @@ class VulkanProbeTest < Minitest::Test
     vk_create_instance = pin.call(
       FFI::Function.new(:int32, %i[pointer pointer pointer]) do |info_ptr, _alloc, out|
         create_info = Hayabusa::Graphics::VulkanInstanceCreateInfo.new(info_ptr)
+        app_info_ptr = create_info[:pApplicationInfo]
+        unless app_info_ptr.null?
+          app_info = Hayabusa::Graphics::VulkanApplicationInfo.new(app_info_ptr)
+          captured[:instance_api_version] = app_info[:apiVersion]
+        end
         layer_count = create_info[:enabledLayerCount]
         layer_ptrs = create_info[:ppEnabledLayerNames]
         captured[:layers] = Array.new(layer_count) do |index|
@@ -276,17 +413,26 @@ class VulkanProbeTest < Minitest::Test
       end
     )
 
+    remaining_device_incomplete = device_incomplete_count
     vk_enumerate_physical_devices = pin.call(
       FFI::Function.new(:int32, %i[pointer pointer pointer]) do |_inst, count_ptr, handles_ptr|
         count_ptr.write_uint32(1)
-        handles_ptr.put_pointer(0, FFI::Pointer.new(0x3000)) unless handles_ptr.null?
-        Hayabusa::Graphics::VulkanProbe::VK_SUCCESS
+        if handles_ptr.null?
+          Hayabusa::Graphics::VulkanProbe::VK_SUCCESS
+        elsif remaining_device_incomplete.positive?
+          remaining_device_incomplete -= 1
+          Hayabusa::Graphics::VulkanProbe::VK_INCOMPLETE
+        else
+          handles_ptr.put_pointer(0, FFI::Pointer.new(0x3000))
+          Hayabusa::Graphics::VulkanProbe::VK_SUCCESS
+        end
       end
     )
 
     vk_get_physical_device_properties = pin.call(
       FFI::Function.new(:void, %i[pointer pointer]) do |_dev, props_ptr|
         props_ptr.put_uint32(Hayabusa::Graphics::VulkanProbe::VK_PHYSICAL_DEVICE_PROPERTIES_API_VERSION_OFFSET, device_api_version)
+        props_ptr.put_uint32(Hayabusa::Graphics::VulkanProbe::VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_TYPE_OFFSET, device_type)
         props_ptr.put_string(Hayabusa::Graphics::VulkanProbe::VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_NAME_OFFSET, "MockGPU")
       end
     )
@@ -371,6 +517,10 @@ class VulkanProbeTest < Minitest::Test
             queue_ptr + index * Hayabusa::Graphics::VulkanDeviceQueueCreateInfo.size
           )
           queue_info[:queueFamilyIndex]
+        end
+        unless create_info[:pNext].null?
+          vk12 = Hayabusa::Graphics::VulkanPhysicalDeviceVulkan12Features.new(create_info[:pNext])
+          captured[:device_timeline_semaphore] = vk12[:timelineSemaphore]
         end
         out.write_pointer(FFI::Pointer.new(0x4000)) if create_device_result == Hayabusa::Graphics::VulkanProbe::VK_SUCCESS
         create_device_result
