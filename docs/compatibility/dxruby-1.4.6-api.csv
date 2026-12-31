@@ -1,0 +1,514 @@
+owner,kind,declaration,status,source
+unqualified,class,Font,unimplemented,class_Font.doxme:2
+Font,method,"self.new(size, font_name="""", option={})",unimplemented,class_Font.doxme:7
+Font,method,self.install(path) -> Array,unimplemented,class_Font.doxme:26
+Font,method,self.default -> Font,unimplemented,class_Font.doxme:38
+Font,method,self.default=(font),unimplemented,class_Font.doxme:43
+Font,method,dispose,unimplemented,class_Font.doxme:50
+Font,method,disposed? -> bool,unimplemented,class_Font.doxme:56
+Font,method,get_width(text) -> Integer,unimplemented,class_Font.doxme:60
+Font,method,size -> Integer,unimplemented,class_Font.doxme:68
+Font,method,fontname -> String,unimplemented,class_Font.doxme:72
+Font,method,name -> String,unimplemented,class_Font.doxme:76
+Font,method,italic -> bool,unimplemented,class_Font.doxme:80
+Font,method,weight -> bool|Integer,unimplemented,class_Font.doxme:84
+Font,method,auto_fitting -> bool,unimplemented,class_Font.doxme:88
+Font,method,info(text) -> Struct,unimplemented,class_Font.doxme:92
+unqualified,class,Image,unimplemented,class_Image.doxme:2
+Image,method,"self.new(width, height, color=[0,0,0,0]) -> Image",unimplemented,class_Image.doxme:10
+Image,method,"self.load(path, x=nil, y=nil, width=nil, height=nil) -> Image",unimplemented,class_Image.doxme:18
+Image,method,"self.load_tiles(path, xcount, ycount, share_switch=true) -> Array",unimplemented,class_Image.doxme:27
+Image,method,"self.create_from_array(width, height, colors) -> Image",unimplemented,class_Image.doxme:37
+Image,method,self.load_from_file_in_memory(binary_data) -> Image,unimplemented,class_Image.doxme:44
+Image,method,"self.perlin_noise(x, y, z, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",unimplemented,class_Image.doxme:49
+Image,method,"self.octave_perlin_noise(x, y, z, octave, persistence, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",unimplemented,class_Image.doxme:60
+Image,method,"self.custom_perlin_noise(x, y, z, ary, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",unimplemented,class_Image.doxme:73
+Image,method,self.perlin_seed(seed),unimplemented,class_Image.doxme:86
+Image,method,dispose,unimplemented,class_Image.doxme:91
+Image,method,delayed_dispose,unimplemented,class_Image.doxme:97
+Image,method,disposed? -> bool,unimplemented,class_Image.doxme:103
+Image,method,"[](x, y) -> Array",unimplemented,class_Image.doxme:107
+Image,method,"[]=(x, y, color)",unimplemented,class_Image.doxme:111
+Image,method,"compare(x, y, color)",unimplemented,class_Image.doxme:116
+Image,method,"line(x1, y1, x2, y2, color)",unimplemented,class_Image.doxme:121
+Image,method,"box(x1, y1, x2, y2, color)",unimplemented,class_Image.doxme:129
+Image,method,"box_fill(x1, y1, x2, y2, color)",unimplemented,class_Image.doxme:133
+Image,method,"circle(x, y, r, color)",unimplemented,class_Image.doxme:137
+Image,method,"circle_fill(x, y, r, color)",unimplemented,class_Image.doxme:144
+Image,method,"triangle(x1, y1, x2, y2, x3, y3, color)",unimplemented,class_Image.doxme:148
+Image,method,"triangle_fill(x1, y1, x2, y2, x3, y3, color)",unimplemented,class_Image.doxme:154
+Image,method,fill(color),unimplemented,class_Image.doxme:158
+Image,method,clear,unimplemented,class_Image.doxme:162
+Image,method,"copy_rect(x, y, image, x1=0, y1=0, width=image.width, height=image.height)",unimplemented,class_Image.doxme:166
+Image,method,"draw(x, y, image, x1=0, y1=0, width=image.width, height=image.height)",unimplemented,class_Image.doxme:174
+Image,method,"draw_font(x, y, text, font, color=[255,255,255])",unimplemented,class_Image.doxme:180
+Image,method,"draw_font_ex(x, y, text, font, option={})",unimplemented,class_Image.doxme:191
+Image,method,"save(path, format=nil)",unimplemented,class_Image.doxme:209
+Image,method,"slice(x, y, width, height) -> Image",unimplemented,class_Image.doxme:215
+Image,method,"slice_tiles(xcount, ycount) -> Array",unimplemented,class_Image.doxme:221
+Image,method,dup -> Image,unimplemented,class_Image.doxme:227
+Image,method,clone -> Image,unimplemented,class_Image.doxme:232
+Image,method,set_color_key(color),unimplemented,class_Image.doxme:236
+Image,method,width -> Integer,unimplemented,class_Image.doxme:242
+Image,method,height -> Integer,unimplemented,class_Image.doxme:246
+Image,method,flush(color) -> Image,unimplemented,class_Image.doxme:250
+Image,method,effect_image_font(option={}) -> Image,unimplemented,class_Image.doxme:259
+Image,method,"change_hls(hue, luminance, saturation) -> Image",unimplemented,class_Image.doxme:276
+unqualified,class,RenderTarget,unimplemented,class_RenderTarget.doxme:2
+RenderTarget,method,"self.new(width, height, bgcolor=[0,0,0,0])",unimplemented,class_RenderTarget.doxme:20
+RenderTarget,method,dispose,unimplemented,class_RenderTarget.doxme:28
+RenderTarget,method,disposed? -> bool,unimplemented,class_RenderTarget.doxme:34
+RenderTarget,method,"draw(x, y, image, z=0) -> nil",unimplemented,class_RenderTarget.doxme:38
+RenderTarget,method,"draw_scale(x, y, image, scale_x, scale_y, center_x=nil, center_y=nil, z=0) -> nil",unimplemented,class_RenderTarget.doxme:47
+RenderTarget,method,"draw_rot(x, y, image, angle, center_x=nil, center_y=nil, z=0)",unimplemented,class_RenderTarget.doxme:56
+RenderTarget,method,"draw_alpha(x, y, image, alpha, z=0)",unimplemented,class_RenderTarget.doxme:65
+RenderTarget,method,"draw_add(x, y, image, z=0)",unimplemented,class_RenderTarget.doxme:71
+RenderTarget,method,"draw_sub(x, y, image, z=0)",unimplemented,class_RenderTarget.doxme:76
+RenderTarget,method,"draw_shader(x, y, image, shader, z=0)",unimplemented,class_RenderTarget.doxme:81
+RenderTarget,method,"draw_ex(x, y, image, option={})",unimplemented,class_RenderTarget.doxme:87
+RenderTarget,method,"draw_font(x, y, text, font, option={})",unimplemented,class_RenderTarget.doxme:104
+RenderTarget,method,"draw_font_ex(x, y, text, font, option={})",unimplemented,class_RenderTarget.doxme:119
+RenderTarget,method,"draw_morph(x1, y1, x2, y2, x3, y3, x4, y4, image, option={})",unimplemented,class_RenderTarget.doxme:142
+RenderTarget,method,"draw_tile(base_x, base_y, map, image_array, start_x, start_y, size_x, size_y, z=0)",unimplemented,class_RenderTarget.doxme:162
+RenderTarget,method,"draw_pixel(x, y, color, z=0)",unimplemented,class_RenderTarget.doxme:184
+RenderTarget,method,"draw_line(x1, y1, x2, y2, color, z=0)",unimplemented,class_RenderTarget.doxme:189
+RenderTarget,method,"draw_box(x1, y1, x2, y2, color, z=0)",unimplemented,class_RenderTarget.doxme:198
+RenderTarget,method,"draw_box_fill(x1, y1, x2, y2, color, z=0)",unimplemented,class_RenderTarget.doxme:202
+RenderTarget,method,"draw_circle(x, y, r, color, z=0)",unimplemented,class_RenderTarget.doxme:206
+RenderTarget,method,"draw_circle_fill(x, y, r, color, z=0)",unimplemented,class_RenderTarget.doxme:211
+RenderTarget,method,update,unimplemented,class_RenderTarget.doxme:215
+RenderTarget,method,width -> Integer,unimplemented,class_RenderTarget.doxme:220
+RenderTarget,method,height -> Integer,unimplemented,class_RenderTarget.doxme:224
+RenderTarget,method,bgcolor -> Array,unimplemented,class_RenderTarget.doxme:228
+RenderTarget,method,bgcolor=(color),unimplemented,class_RenderTarget.doxme:232
+RenderTarget,method,min_filter -> Constant,unimplemented,class_RenderTarget.doxme:237
+RenderTarget,method,min_filter=(filter),unimplemented,class_RenderTarget.doxme:243
+RenderTarget,method,mag_filter -> Constant,unimplemented,class_RenderTarget.doxme:252
+RenderTarget,method,mag_filter=(filter),unimplemented,class_RenderTarget.doxme:258
+RenderTarget,method,to_image -> Image,unimplemented,class_RenderTarget.doxme:262
+RenderTarget,method,discard,unimplemented,class_RenderTarget.doxme:267
+RenderTarget,method,decide,unimplemented,class_RenderTarget.doxme:272
+RenderTarget,method,"resize(width, height)",unimplemented,class_RenderTarget.doxme:278
+RenderTarget,method,ox -> Integer,unimplemented,class_RenderTarget.doxme:283
+RenderTarget,method,ox=(x),unimplemented,class_RenderTarget.doxme:288
+RenderTarget,method,oy -> Integer,unimplemented,class_RenderTarget.doxme:296
+RenderTarget,method,oy=(y),unimplemented,class_RenderTarget.doxme:301
+unqualified,class,Shader,unimplemented,class_Shader.doxme:2
+Shader,method,"self.new(core, technique_name=nil)",unimplemented,class_Shader.doxme:28
+Shader,method,technique -> String,unimplemented,class_Shader.doxme:35
+Shader,method,technique=(name),unimplemented,class_Shader.doxme:39
+Shader,method,setter/getter,unimplemented,class_Shader.doxme:44
+Shader,class,Core,unimplemented,class_Shader.doxme:49
+Shader::Core,method,"self.new(hlsl, option={})",unimplemented,class_Shader.doxme:52
+Shader::Core,method,dispose,unimplemented,class_Shader.doxme:68
+unqualified,class,Sound,unimplemented,class_Sound.doxme:2
+Sound,method,self.new(path),unimplemented,class_Sound.doxme:6
+Sound,method,"self.load_from_memory(string, type) -> Sound",unimplemented,class_Sound.doxme:12
+unqualified,constant,TYPE_MIDI,unimplemented,class_Sound.doxme:16
+unqualified,constant,TYPE_WAV,unimplemented,class_Sound.doxme:16
+Sound,method,dispose,unimplemented,class_Sound.doxme:19
+Sound,method,disposed? -> bool,unimplemented,class_Sound.doxme:25
+Sound,method,play,unimplemented,class_Sound.doxme:29
+Sound,method,start=(pos),unimplemented,class_Sound.doxme:36
+Sound,method,loop_start=(pos),unimplemented,class_Sound.doxme:41
+Sound,method,loop_end=(pos),unimplemented,class_Sound.doxme:49
+Sound,method,loop_count=(n),unimplemented,class_Sound.doxme:57
+Sound,method,stop,unimplemented,class_Sound.doxme:65
+Sound,method,"set_volume(volume, time=0)",unimplemented,class_Sound.doxme:69
+Sound,method,pan -> Integer,unimplemented,class_Sound.doxme:78
+Sound,method,pan=(pan),unimplemented,class_Sound.doxme:83
+Sound,method,frequency -> Integer,unimplemented,class_Sound.doxme:89
+Sound,method,frequency=(f),unimplemented,class_Sound.doxme:93
+unqualified,class,SoundEffect,unimplemented,class_SoundEffect.doxme:2
+SoundEffect,method,"self.new(time, wave_type=WAVE_RECT, resolution=1000) { }",unimplemented,class_SoundEffect.doxme:8
+unqualified,constant,WAVE_SIN,unimplemented,class_SoundEffect.doxme:16
+unqualified,constant,WAVE_SAW,unimplemented,class_SoundEffect.doxme:17
+unqualified,constant,WAVE_TRI,unimplemented,class_SoundEffect.doxme:18
+unqualified,constant,WAVE_RECT,unimplemented,class_SoundEffect.doxme:19
+SoundEffect,method,dispose,unimplemented,class_SoundEffect.doxme:26
+SoundEffect,method,disposed? -> bool,unimplemented,class_SoundEffect.doxme:32
+SoundEffect,method,"add(wave_type=WAVE_RECT, resolution=1000) { }",unimplemented,class_SoundEffect.doxme:36
+SoundEffect,method,play,unimplemented,class_SoundEffect.doxme:41
+SoundEffect,method,stop,unimplemented,class_SoundEffect.doxme:47
+SoundEffect,method,save(path),unimplemented,class_SoundEffect.doxme:51
+unqualified,class,Sprite,unimplemented,class_Sprite.doxme:2
+Sprite,method,"self.new(x=0, y=0, image=nil) -> Sprite",unimplemented,class_Sprite.doxme:22
+Sprite,method,"self.check(o, d, shot=:shot, hit=:hit) -> bool",unimplemented,class_Sprite.doxme:31
+Sprite,method,self.update(ary),unimplemented,class_Sprite.doxme:53
+Sprite,method,self.draw(ary),unimplemented,class_Sprite.doxme:61
+Sprite,method,self.clean(ary),unimplemented,class_Sprite.doxme:68
+Sprite,method,draw,unimplemented,class_Sprite.doxme:73
+Sprite,method,===(sprite) -> bool,unimplemented,class_Sprite.doxme:77
+Sprite,method,check(sprite) -> Array,unimplemented,class_Sprite.doxme:83
+Sprite,method,x -> Integer,unimplemented,class_Sprite.doxme:89
+Sprite,method,x=(pos),unimplemented,class_Sprite.doxme:93
+Sprite,method,y -> Integer,unimplemented,class_Sprite.doxme:98
+Sprite,method,y=(pos),unimplemented,class_Sprite.doxme:102
+Sprite,method,z -> Integer|Float,unimplemented,class_Sprite.doxme:107
+Sprite,method,z=(val),unimplemented,class_Sprite.doxme:111
+Sprite,method,angle -> Integer,unimplemented,class_Sprite.doxme:116
+Sprite,method,angle=(val),unimplemented,class_Sprite.doxme:121
+Sprite,method,scale_x -> Float,unimplemented,class_Sprite.doxme:127
+Sprite,method,scale_x=(val),unimplemented,class_Sprite.doxme:132
+Sprite,method,scale_y -> Float,unimplemented,class_Sprite.doxme:139
+Sprite,method,scale_y=(val),unimplemented,class_Sprite.doxme:144
+Sprite,method,center_x -> Integer,unimplemented,class_Sprite.doxme:151
+Sprite,method,center_x=(pos),unimplemented,class_Sprite.doxme:156
+Sprite,method,center_y -> Integer,unimplemented,class_Sprite.doxme:161
+Sprite,method,center_y=(pos),unimplemented,class_Sprite.doxme:166
+Sprite,method,alpha -> Integer,unimplemented,class_Sprite.doxme:171
+Sprite,method,alpha=(val),unimplemented,class_Sprite.doxme:176
+Sprite,method,blend -> Symbol,unimplemented,class_Sprite.doxme:183
+Sprite,method,blend=(val),unimplemented,class_Sprite.doxme:188
+Sprite,method,shader -> Shader,unimplemented,class_Sprite.doxme:198
+Sprite,method,shader=(val),unimplemented,class_Sprite.doxme:203
+Sprite,method,image -> Image|RenderTarget,unimplemented,class_Sprite.doxme:208
+Sprite,method,image=(image),unimplemented,class_Sprite.doxme:212
+Sprite,method,target -> RenderTarget|nil,unimplemented,class_Sprite.doxme:216
+Sprite,method,target=(val),unimplemented,class_Sprite.doxme:221
+Sprite,method,collision,unimplemented,class_Sprite.doxme:227
+Sprite,method,collision=(val),unimplemented,class_Sprite.doxme:234
+Sprite,method,collision_enable -> bool,unimplemented,class_Sprite.doxme:245
+Sprite,method,collision_enable=(val),unimplemented,class_Sprite.doxme:250
+Sprite,method,collision_sync -> bool,unimplemented,class_Sprite.doxme:255
+Sprite,method,collision_sync=(val),unimplemented,class_Sprite.doxme:261
+Sprite,method,visible -> bool,unimplemented,class_Sprite.doxme:267
+Sprite,method,visible=(val),unimplemented,class_Sprite.doxme:272
+Sprite,method,vanish,unimplemented,class_Sprite.doxme:278
+Sprite,method,vanished? -> bool,unimplemented,class_Sprite.doxme:283
+Sprite,method,param_hash -> Hash,unimplemented,class_Sprite.doxme:289
+Sprite,method,offset_sync -> bool,unimplemented,class_Sprite.doxme:293
+Sprite,method,offset_sync=(val),unimplemented,class_Sprite.doxme:298
+unqualified,constant,C_BLACK,unimplemented,constant_color.md:11
+unqualified,constant,C_RED,unimplemented,constant_color.md:12
+unqualified,constant,C_GREEN,unimplemented,constant_color.md:13
+unqualified,constant,C_BLUE,unimplemented,constant_color.md:14
+unqualified,constant,C_YELLOW,unimplemented,constant_color.md:15
+unqualified,constant,C_CYAN,unimplemented,constant_color.md:16
+unqualified,constant,C_MAGENTA,unimplemented,constant_color.md:17
+unqualified,constant,C_WHITE,unimplemented,constant_color.md:18
+unqualified,constant,C_DEFAULT,unimplemented,constant_color.md:19
+unqualified,constant,K_ESCAPE,unimplemented,constant_keycode.md:8
+unqualified,constant,K_1,unimplemented,constant_keycode.md:9
+unqualified,constant,K_2,unimplemented,constant_keycode.md:10
+unqualified,constant,K_3,unimplemented,constant_keycode.md:11
+unqualified,constant,K_4,unimplemented,constant_keycode.md:12
+unqualified,constant,K_5,unimplemented,constant_keycode.md:13
+unqualified,constant,K_6,unimplemented,constant_keycode.md:14
+unqualified,constant,K_7,unimplemented,constant_keycode.md:15
+unqualified,constant,K_8,unimplemented,constant_keycode.md:16
+unqualified,constant,K_9,unimplemented,constant_keycode.md:17
+unqualified,constant,K_0,unimplemented,constant_keycode.md:18
+unqualified,constant,K_MINUS,unimplemented,constant_keycode.md:19
+unqualified,constant,K_EQUALS,unimplemented,constant_keycode.md:20
+unqualified,constant,K_BACK,unimplemented,constant_keycode.md:21
+unqualified,constant,K_TAB,unimplemented,constant_keycode.md:22
+unqualified,constant,K_Q,unimplemented,constant_keycode.md:23
+unqualified,constant,K_W,unimplemented,constant_keycode.md:24
+unqualified,constant,K_E,unimplemented,constant_keycode.md:25
+unqualified,constant,K_R,unimplemented,constant_keycode.md:26
+unqualified,constant,K_T,unimplemented,constant_keycode.md:27
+unqualified,constant,K_Y,unimplemented,constant_keycode.md:28
+unqualified,constant,K_U,unimplemented,constant_keycode.md:29
+unqualified,constant,K_I,unimplemented,constant_keycode.md:30
+unqualified,constant,K_O,unimplemented,constant_keycode.md:31
+unqualified,constant,K_P,unimplemented,constant_keycode.md:32
+unqualified,constant,K_LBRACKET,unimplemented,constant_keycode.md:33
+unqualified,constant,K_RBRACKET,unimplemented,constant_keycode.md:34
+unqualified,constant,K_RETURN,unimplemented,constant_keycode.md:35
+unqualified,constant,K_LCONTROL,unimplemented,constant_keycode.md:36
+unqualified,constant,K_A,unimplemented,constant_keycode.md:37
+unqualified,constant,K_S,unimplemented,constant_keycode.md:38
+unqualified,constant,K_D,unimplemented,constant_keycode.md:39
+unqualified,constant,K_F,unimplemented,constant_keycode.md:40
+unqualified,constant,K_G,unimplemented,constant_keycode.md:41
+unqualified,constant,K_H,unimplemented,constant_keycode.md:42
+unqualified,constant,K_J,unimplemented,constant_keycode.md:43
+unqualified,constant,K_K,unimplemented,constant_keycode.md:44
+unqualified,constant,K_L,unimplemented,constant_keycode.md:45
+unqualified,constant,K_SEMICOLON,unimplemented,constant_keycode.md:46
+unqualified,constant,K_APOSTROPHE,unimplemented,constant_keycode.md:47
+unqualified,constant,K_GRAVE,unimplemented,constant_keycode.md:48
+unqualified,constant,K_LSHIFT,unimplemented,constant_keycode.md:49
+unqualified,constant,K_BACKSLASH,unimplemented,constant_keycode.md:50
+unqualified,constant,K_Z,unimplemented,constant_keycode.md:51
+unqualified,constant,K_X,unimplemented,constant_keycode.md:52
+unqualified,constant,K_C,unimplemented,constant_keycode.md:53
+unqualified,constant,K_V,unimplemented,constant_keycode.md:54
+unqualified,constant,K_B,unimplemented,constant_keycode.md:55
+unqualified,constant,K_N,unimplemented,constant_keycode.md:56
+unqualified,constant,K_M,unimplemented,constant_keycode.md:57
+unqualified,constant,K_COMMA,unimplemented,constant_keycode.md:58
+unqualified,constant,K_PERIOD,unimplemented,constant_keycode.md:59
+unqualified,constant,K_SLASH,unimplemented,constant_keycode.md:60
+unqualified,constant,K_RSHIFT,unimplemented,constant_keycode.md:61
+unqualified,constant,K_MULTIPLY,unimplemented,constant_keycode.md:62
+unqualified,constant,K_LMENU,unimplemented,constant_keycode.md:63
+unqualified,constant,K_SPACE,unimplemented,constant_keycode.md:64
+unqualified,constant,K_CAPITAL,unimplemented,constant_keycode.md:65
+unqualified,constant,K_F1,unimplemented,constant_keycode.md:66
+unqualified,constant,K_F2,unimplemented,constant_keycode.md:67
+unqualified,constant,K_F3,unimplemented,constant_keycode.md:68
+unqualified,constant,K_F4,unimplemented,constant_keycode.md:69
+unqualified,constant,K_F5,unimplemented,constant_keycode.md:70
+unqualified,constant,K_F6,unimplemented,constant_keycode.md:71
+unqualified,constant,K_F7,unimplemented,constant_keycode.md:72
+unqualified,constant,K_F8,unimplemented,constant_keycode.md:73
+unqualified,constant,K_F9,unimplemented,constant_keycode.md:74
+unqualified,constant,K_F10,unimplemented,constant_keycode.md:75
+unqualified,constant,K_NUMLOCK,unimplemented,constant_keycode.md:76
+unqualified,constant,K_SCROLL,unimplemented,constant_keycode.md:77
+unqualified,constant,K_NUMPAD7,unimplemented,constant_keycode.md:78
+unqualified,constant,K_NUMPAD8,unimplemented,constant_keycode.md:79
+unqualified,constant,K_NUMPAD9,unimplemented,constant_keycode.md:80
+unqualified,constant,K_SUBTRACT,unimplemented,constant_keycode.md:81
+unqualified,constant,K_NUMPAD4,unimplemented,constant_keycode.md:82
+unqualified,constant,K_NUMPAD5,unimplemented,constant_keycode.md:83
+unqualified,constant,K_NUMPAD6,unimplemented,constant_keycode.md:84
+unqualified,constant,K_ADD,unimplemented,constant_keycode.md:85
+unqualified,constant,K_NUMPAD1,unimplemented,constant_keycode.md:86
+unqualified,constant,K_NUMPAD2,unimplemented,constant_keycode.md:87
+unqualified,constant,K_NUMPAD3,unimplemented,constant_keycode.md:88
+unqualified,constant,K_NUMPAD0,unimplemented,constant_keycode.md:89
+unqualified,constant,K_DECIMAL,unimplemented,constant_keycode.md:90
+unqualified,constant,K_OEM_102,unimplemented,constant_keycode.md:91
+unqualified,constant,K_F11,unimplemented,constant_keycode.md:92
+unqualified,constant,K_F12,unimplemented,constant_keycode.md:93
+unqualified,constant,K_F13,unimplemented,constant_keycode.md:94
+unqualified,constant,K_F14,unimplemented,constant_keycode.md:95
+unqualified,constant,K_F15,unimplemented,constant_keycode.md:96
+unqualified,constant,K_KANA,unimplemented,constant_keycode.md:97
+unqualified,constant,K_ABNT_C1,unimplemented,constant_keycode.md:98
+unqualified,constant,K_CONVERT,unimplemented,constant_keycode.md:99
+unqualified,constant,K_NOCONVERT,unimplemented,constant_keycode.md:100
+unqualified,constant,K_YEN,unimplemented,constant_keycode.md:101
+unqualified,constant,K_ABNT_C2,unimplemented,constant_keycode.md:102
+unqualified,constant,K_NUMPADEQUALS,unimplemented,constant_keycode.md:103
+unqualified,constant,K_PREVTRACK,unimplemented,constant_keycode.md:104
+unqualified,constant,K_AT,unimplemented,constant_keycode.md:105
+unqualified,constant,K_COLON,unimplemented,constant_keycode.md:106
+unqualified,constant,K_UNDERLINE,unimplemented,constant_keycode.md:107
+unqualified,constant,K_KANJI,unimplemented,constant_keycode.md:108
+unqualified,constant,K_STOP,unimplemented,constant_keycode.md:109
+unqualified,constant,K_AX,unimplemented,constant_keycode.md:110
+unqualified,constant,K_UNLABELED,unimplemented,constant_keycode.md:111
+unqualified,constant,K_NEXTTRACK,unimplemented,constant_keycode.md:112
+unqualified,constant,K_NUMPADENTER,unimplemented,constant_keycode.md:113
+unqualified,constant,K_RCONTROL,unimplemented,constant_keycode.md:114
+unqualified,constant,K_MUTE,unimplemented,constant_keycode.md:115
+unqualified,constant,K_CALCULATOR,unimplemented,constant_keycode.md:116
+unqualified,constant,K_PLAYPAUSE,unimplemented,constant_keycode.md:117
+unqualified,constant,K_MEDIASTOP,unimplemented,constant_keycode.md:118
+unqualified,constant,K_VOLUMEDOWN,unimplemented,constant_keycode.md:119
+unqualified,constant,K_VOLUMEUP,unimplemented,constant_keycode.md:120
+unqualified,constant,K_WEBHOME,unimplemented,constant_keycode.md:121
+unqualified,constant,K_NUMPADCOMMA,unimplemented,constant_keycode.md:122
+unqualified,constant,K_DIVIDE,unimplemented,constant_keycode.md:123
+unqualified,constant,K_SYSRQ,unimplemented,constant_keycode.md:124
+unqualified,constant,K_RMENU,unimplemented,constant_keycode.md:125
+unqualified,constant,K_PAUSE,unimplemented,constant_keycode.md:126
+unqualified,constant,K_HOME,unimplemented,constant_keycode.md:127
+unqualified,constant,K_UP,unimplemented,constant_keycode.md:128
+unqualified,constant,K_PRIOR,unimplemented,constant_keycode.md:129
+unqualified,constant,K_LEFT,unimplemented,constant_keycode.md:130
+unqualified,constant,K_RIGHT,unimplemented,constant_keycode.md:131
+unqualified,constant,K_END,unimplemented,constant_keycode.md:132
+unqualified,constant,K_DOWN,unimplemented,constant_keycode.md:133
+unqualified,constant,K_NEXT,unimplemented,constant_keycode.md:134
+unqualified,constant,K_INSERT,unimplemented,constant_keycode.md:135
+unqualified,constant,K_DELETE,unimplemented,constant_keycode.md:136
+unqualified,constant,K_LWIN,unimplemented,constant_keycode.md:137
+unqualified,constant,K_RWIN,unimplemented,constant_keycode.md:138
+unqualified,constant,K_APPS,unimplemented,constant_keycode.md:139
+unqualified,constant,K_POWER,unimplemented,constant_keycode.md:140
+unqualified,constant,K_SLEEP,unimplemented,constant_keycode.md:141
+unqualified,constant,K_WAKE,unimplemented,constant_keycode.md:142
+unqualified,constant,K_WEBSEARCH,unimplemented,constant_keycode.md:143
+unqualified,constant,K_WEBFAVORITES,unimplemented,constant_keycode.md:144
+unqualified,constant,K_WEBREFRESH,unimplemented,constant_keycode.md:145
+unqualified,constant,K_WEBSTOP,unimplemented,constant_keycode.md:146
+unqualified,constant,K_WEBFORWARD,unimplemented,constant_keycode.md:147
+unqualified,constant,K_WEBBACK,unimplemented,constant_keycode.md:148
+unqualified,constant,K_MYCOMPUTER,unimplemented,constant_keycode.md:149
+unqualified,constant,K_MAIL,unimplemented,constant_keycode.md:150
+unqualified,constant,K_MEDIASELECT,unimplemented,constant_keycode.md:151
+unqualified,constant,K_BACKSPACE,unimplemented,constant_keycode.md:152
+unqualified,constant,K_NUMPADSTAR,unimplemented,constant_keycode.md:153
+unqualified,constant,K_LALT,unimplemented,constant_keycode.md:154
+unqualified,constant,K_CAPSLOCK,unimplemented,constant_keycode.md:155
+unqualified,constant,K_NUMPADMINUS,unimplemented,constant_keycode.md:156
+unqualified,constant,K_NUMPADPLUS,unimplemented,constant_keycode.md:157
+unqualified,constant,K_NUMPADPERIOD,unimplemented,constant_keycode.md:158
+unqualified,constant,K_NUMPADSLASH,unimplemented,constant_keycode.md:159
+unqualified,constant,K_RALT,unimplemented,constant_keycode.md:160
+unqualified,constant,K_UPARROW,unimplemented,constant_keycode.md:161
+unqualified,constant,K_PGUP,unimplemented,constant_keycode.md:162
+unqualified,constant,K_LEFTARROW,unimplemented,constant_keycode.md:163
+unqualified,constant,K_RIGHTARROW,unimplemented,constant_keycode.md:164
+unqualified,constant,K_DOWNARROW,unimplemented,constant_keycode.md:165
+unqualified,constant,K_PGDN,unimplemented,constant_keycode.md:166
+unqualified,module,Input,unimplemented,module_Input.doxme:2
+Input,method,self.x(pad_number=0) -> Integer,unimplemented,module_Input.doxme:5
+Input,method,self.y(pad_number=0) -> Integer,unimplemented,module_Input.doxme:11
+Input,method,self.key_down?(key_code) -> bool,unimplemented,module_Input.doxme:16
+Input,method,self.key_push?(key_code) -> bool,unimplemented,module_Input.doxme:42
+Input,method,self.key_release?(key_code) -> bool,unimplemented,module_Input.doxme:48
+Input,method,"self.pad_down?(pad_code, pad_number=0) -> bool",unimplemented,module_Input.doxme:54
+unqualified,constant,P_UP,unimplemented,module_Input.doxme:58
+unqualified,constant,P_LEFT,unimplemented,module_Input.doxme:59
+unqualified,constant,P_RIGHT,unimplemented,module_Input.doxme:60
+unqualified,constant,P_DOWN,unimplemented,module_Input.doxme:61
+unqualified,constant,P_BUTTON0,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON1,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON2,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON3,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON4,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON5,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON6,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON7,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON8,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON9,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON10,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON11,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON12,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON13,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON14,unimplemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON15,unimplemented,module_Input.doxme:62
+unqualified,constant,P_L_UP,unimplemented,module_Input.doxme:63
+unqualified,constant,P_L_LEFT,unimplemented,module_Input.doxme:64
+unqualified,constant,P_L_RIGHT,unimplemented,module_Input.doxme:65
+unqualified,constant,P_L_DOWN,unimplemented,module_Input.doxme:66
+unqualified,constant,P_R_UP,unimplemented,module_Input.doxme:67
+unqualified,constant,P_R_LEFT,unimplemented,module_Input.doxme:68
+unqualified,constant,P_R_RIGHT,unimplemented,module_Input.doxme:69
+unqualified,constant,P_R_DOWN,unimplemented,module_Input.doxme:70
+unqualified,constant,P_D_UP,unimplemented,module_Input.doxme:71
+unqualified,constant,P_D_LEFT,unimplemented,module_Input.doxme:72
+unqualified,constant,P_D_RIGHT,unimplemented,module_Input.doxme:73
+unqualified,constant,P_D_DOWN,unimplemented,module_Input.doxme:74
+Input,method,"self.pad_push?(pad_code, pad_number=0) -> bool",unimplemented,module_Input.doxme:78
+Input,method,"self.pad_release?(pad_code, pad_number=0) -> bool",unimplemented,module_Input.doxme:85
+Input,method,"self.set_repeat(wait, interval)",unimplemented,module_Input.doxme:92
+Input,method,"self.set_key_repeat(key_code, wait, interval)",unimplemented,module_Input.doxme:100
+Input,method,"self.set_pad_repeat(pad_code, wait, interval, pad_number=0)",unimplemented,module_Input.doxme:105
+Input,method,"self.set_config(pad_code, key_code, pad_number=0)",unimplemented,module_Input.doxme:110
+Input,method,self.mouse_x -> Integer,unimplemented,module_Input.doxme:117
+Input,method,self.mouse_y -> Integer,unimplemented,module_Input.doxme:123
+Input,method,self.mouse_pos_x -> Integer,unimplemented,module_Input.doxme:129
+Input,method,self.mouse_pos_y -> Integer,unimplemented,module_Input.doxme:134
+Input,method,"self.set_mouse_pos(x, y)",unimplemented,module_Input.doxme:139
+Input,method,self.mouse_down?(mouse_code) -> bool,unimplemented,module_Input.doxme:148
+unqualified,constant,M_LBUTTON,unimplemented,module_Input.doxme:151
+unqualified,constant,M_MBUTTON,unimplemented,module_Input.doxme:152
+unqualified,constant,M_RBUTTON,unimplemented,module_Input.doxme:153
+Input,method,self.mouse_push?(mouse_code) -> bool,unimplemented,module_Input.doxme:157
+Input,method,self.mouse_release?(mouse_code) -> bool,unimplemented,module_Input.doxme:163
+Input,method,self.mouse_wheel_pos -> Integer,unimplemented,module_Input.doxme:169
+Input,method,self.mouse_wheel_pos=(pos),unimplemented,module_Input.doxme:174
+Input,method,self.mouse_enable=(val),unimplemented,module_Input.doxme:179
+Input,method,self.keys -> Array,unimplemented,module_Input.doxme:184
+Input,method,self.pads(pad_number=0) -> Array,unimplemented,module_Input.doxme:188
+Input,method,self.requested_close? -> bool,unimplemented,module_Input.doxme:192
+Input,method,self.update -> bool,unimplemented,module_Input.doxme:197
+Input,method,self.pad_num -> Integer,unimplemented,module_Input.doxme:205
+Input,method,self.pad_axis(pad_number=0) -> Array,unimplemented,module_Input.doxme:209
+Input,method,self.pad_lstick(pad_number=0) -> Float,unimplemented,module_Input.doxme:216
+Input,method,self.pad_rstick(pad_number=0) -> Float,unimplemented,module_Input.doxme:221
+Input,method,self.pad_pov(pad_number=0) -> Integer,unimplemented,module_Input.doxme:226
+Input,method,self.pad_lx(pad_number=0) -> Integer,unimplemented,module_Input.doxme:231
+Input,method,self.pad_ly(pad_number=0) -> Integer,unimplemented,module_Input.doxme:236
+Input,method,self.pad_rx(pad_number=0) -> Integer,unimplemented,module_Input.doxme:241
+Input,method,self.pad_ry(pad_number=0) -> Integer,unimplemented,module_Input.doxme:246
+Input,method,self.pad_pov_x(pad_number=0) -> Integer,unimplemented,module_Input.doxme:251
+Input,method,self.pad_pov_y(pad_number=0) -> Integer,unimplemented,module_Input.doxme:256
+Input,method,self.set_cursor(cursor_type),unimplemented,module_Input.doxme:261
+unqualified,constant,IDC_APPSTARTING,unimplemented,module_Input.doxme:264
+unqualified,constant,IDC_ARROW,unimplemented,module_Input.doxme:265
+unqualified,constant,IDC_CROSS,unimplemented,module_Input.doxme:266
+unqualified,constant,IDC_HAND,unimplemented,module_Input.doxme:267
+unqualified,constant,IDC_HELP,unimplemented,module_Input.doxme:268
+unqualified,constant,IDC_IBEAM,unimplemented,module_Input.doxme:269
+unqualified,constant,IDC_NO,unimplemented,module_Input.doxme:270
+unqualified,constant,IDC_SIZEALL,unimplemented,module_Input.doxme:271
+unqualified,constant,IDC_SIZENESW,unimplemented,module_Input.doxme:272
+unqualified,constant,IDC_SIZENS,unimplemented,module_Input.doxme:273
+unqualified,constant,IDC_SIZENWSE,unimplemented,module_Input.doxme:274
+unqualified,constant,IDC_SIZEWE,unimplemented,module_Input.doxme:275
+unqualified,constant,IDC_UPARROW,unimplemented,module_Input.doxme:276
+unqualified,constant,IDC_WAIT,unimplemented,module_Input.doxme:277
+unqualified,module,Window,unimplemented,module_Window.doxme:2
+Window,method,self.loop(close_cancel=false) { } -> bool,unimplemented,module_Window.doxme:5
+Window,method,self.close,unimplemented,module_Window.doxme:17
+Window,method,self.created? -> bool,unimplemented,module_Window.doxme:21
+Window,method,self.closed? -> bool,unimplemented,module_Window.doxme:25
+Window,method,"self.draw(x, y, image, z=0)",unimplemented,module_Window.doxme:29
+Window,method,"self.draw_scale(x, y, image, scale_x, scale_y, center_x=nil, center_y=nil, z=0)",unimplemented,module_Window.doxme:38
+Window,method,"self.draw_rot(x, y, image, angle, center_x=nil, center_y=nil, z=0)",unimplemented,module_Window.doxme:47
+Window,method,"self.draw_alpha(x, y, image, alpha, z=0)",unimplemented,module_Window.doxme:56
+Window,method,"self.draw_add(x, y, image, z=0)",unimplemented,module_Window.doxme:62
+Window,method,"self.draw_sub(x, y, image, z=0)",unimplemented,module_Window.doxme:67
+Window,method,"self.draw_shader(x, y, image, shader, z=0)",unimplemented,module_Window.doxme:72
+Window,method,"self.draw_ex(x, y, image, option={})",unimplemented,module_Window.doxme:78
+Window,method,"self.draw_font(x, y, string, font, option={})",unimplemented,module_Window.doxme:94
+Window,method,"self.draw_font_ex(x, y, string, font, option={})",unimplemented,module_Window.doxme:114
+Window,method,"self.draw_morph(x1, y1, x2, y2, x3, y3, x4, y4, image, option={})",unimplemented,module_Window.doxme:138
+Window,method,"self.draw_tile(base_x, base_y, map, image_array, start_x, start_y, size_x, size_y, z=0)",unimplemented,module_Window.doxme:158
+Window,method,"self.draw_pixel(x, y, color, z=0)",unimplemented,module_Window.doxme:180
+Window,method,"self.draw_line(x1, y1, x2, y2, color, z=0)",unimplemented,module_Window.doxme:185
+Window,method,"self.draw_box(x1, y1, x2, y2, color, z=0)",unimplemented,module_Window.doxme:194
+Window,method,"self.draw_box_fill(x1, y1, x2, y2, color, z=0)",unimplemented,module_Window.doxme:198
+Window,method,"self.draw_circle(x, y, r, color, z=0)",unimplemented,module_Window.doxme:202
+Window,method,"self.draw_circle_fill(x, y, r, color, z=0)",unimplemented,module_Window.doxme:207
+Window,method,self.ox -> Integer,unimplemented,module_Window.doxme:211
+Window,method,self.ox=(x),unimplemented,module_Window.doxme:216
+Window,method,self.oy -> Integer,unimplemented,module_Window.doxme:224
+Window,method,self.oy=(y),unimplemented,module_Window.doxme:229
+Window,method,"self.get_screen_shot(path, format=FORMAT_JPG)",unimplemented,module_Window.doxme:237
+Window,method,self.get_load -> Float,unimplemented,module_Window.doxme:244
+Window,method,"self.open_filename(filter, title) -> String|nil",unimplemented,module_Window.doxme:248
+Window,method,"self.save_filename(filter, title) -> String|nil",unimplemented,module_Window.doxme:258
+Window,method,"self.folder_dialog(title, default_dir) -> String|nil",unimplemented,module_Window.doxme:266
+Window,method,self.create,unimplemented,module_Window.doxme:275
+Window,method,self.sync,unimplemented,module_Window.doxme:280
+Window,method,self.update,unimplemented,module_Window.doxme:286
+Window,method,self.load_icon(path),unimplemented,module_Window.doxme:292
+Window,method,self.hWnd -> Integer,unimplemented,module_Window.doxme:297
+Window,method,self.x -> Integer,unimplemented,module_Window.doxme:302
+Window,method,self.x=(pos),unimplemented,module_Window.doxme:306
+Window,method,self.y -> Integer,unimplemented,module_Window.doxme:313
+Window,method,self.y=(pos),unimplemented,module_Window.doxme:317
+Window,method,self.width -> Integer,unimplemented,module_Window.doxme:324
+Window,method,self.width=(size),unimplemented,module_Window.doxme:328
+Window,method,self.height -> Integer,unimplemented,module_Window.doxme:336
+Window,method,self.height=(size),unimplemented,module_Window.doxme:340
+Window,method,self.caption -> String,unimplemented,module_Window.doxme:348
+Window,method,self.caption=(title),unimplemented,module_Window.doxme:354
+Window,method,self.scale -> Float,unimplemented,module_Window.doxme:360
+Window,method,self.scale=(val),unimplemented,module_Window.doxme:364
+Window,method,self.windowed? -> bool,unimplemented,module_Window.doxme:372
+Window,method,self.windowed=(val),unimplemented,module_Window.doxme:377
+Window,method,self.full_screen? -> bool,unimplemented,module_Window.doxme:384
+Window,method,self.full_screen=(val),unimplemented,module_Window.doxme:389
+Window,method,self.real_fps -> Integer,unimplemented,module_Window.doxme:396
+Window,method,self.fps -> Integer,unimplemented,module_Window.doxme:402
+Window,method,self.fps=(val),unimplemented,module_Window.doxme:408
+Window,method,self.frameskip? -> bool,unimplemented,module_Window.doxme:416
+Window,method,self.frameskip=(val),unimplemented,module_Window.doxme:420
+Window,method,self.bgcolor -> Array,unimplemented,module_Window.doxme:430
+Window,method,self.bgcolor=(color),unimplemented,module_Window.doxme:434
+Window,method,self.min_filter -> Constant,unimplemented,module_Window.doxme:438
+Window,method,self.min_filter=(filter),unimplemented,module_Window.doxme:444
+unqualified,constant,TEXF_POINT,unimplemented,module_Window.doxme:448
+unqualified,constant,TEXF_LINEAR,unimplemented,module_Window.doxme:449
+unqualified,constant,TEXF_GAUSSIANQUAD,unimplemented,module_Window.doxme:450
+Window,method,self.mag_filter -> Constant,unimplemented,module_Window.doxme:452
+Window,method,self.mag_filter=(filter),unimplemented,module_Window.doxme:458
+Window,method,"self.resize(width, height)",unimplemented,module_Window.doxme:463
+Window,method,self.active? -> bool,unimplemented,module_Window.doxme:474
+Window,method,self.running_time -> Float,unimplemented,module_Window.doxme:479
+Window,method,"self.get_screen_modes -> [[width, height, refreshrate], ...]",unimplemented,module_Window.doxme:484
+Window,method,"self.get_current_modes -> [width, height, refreshrate]",unimplemented,module_Window.doxme:488
+Window,method,self.discard,unimplemented,module_Window.doxme:492
+Window,method,self.decide,unimplemented,module_Window.doxme:500
+Window,method,self.before_call -> Hash,unimplemented,module_Window.doxme:506
+Window,method,self.after_call -> Hash,unimplemented,module_Window.doxme:515

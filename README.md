@@ -15,7 +15,8 @@ Ruby を中心とした軽量な 2D・3D ゲーム開発基盤。Vulkan 1.2 の�
 
 P0/P1: Ruby-FFI を利用した SDL3 ウィンドウ、Vulkan 1.2 の初期化と三角形描画。Vulkan validation を利用して同期・終了・ウィンドウのリサイズを確認する。DXRuby 1.4.6 の参照環境と API 一覧も P0 で整理する。
 
-[Phase 0 初期化プローブの実行手順](docs/phase0-probe.md)
+- [Phase 0 初期化プローブの実行手順](docs/phase0-probe.md)
+- [DXRuby 1.4.6 の API マトリクスと参照環境](docs/compatibility/dxruby-1.4.6.md)
 
 ## License
 
