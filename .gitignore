@@ -1,0 +1,21 @@
+# Build products and local dependencies
+/build/
+/dist/
+/.bundle/
+/vendor/bundle/
+/pkg/
+/coverage/
+*.o
+*.obj
+*.so
+*.dll
+*.dylib
+*.gem
+
+# Local environment and editor state
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
