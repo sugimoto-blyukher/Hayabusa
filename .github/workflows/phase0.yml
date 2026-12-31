@@ -14,13 +14,15 @@ jobs:
       - name: Install probe dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends gcc libc6-dev libsdl3-0 libvulkan-dev mesa-vulkan-drivers ruby ruby-ffi vulkan-validationlayers xauth xvfb
-      - name: Check Ruby syntax and Vulkan ABI
+          apt-get install -y --no-install-recommends gcc libc6-dev libsdl3-0 libvulkan-dev mesa-vulkan-drivers ruby ruby-ffi ruby-minitest ruby-rexml vulkan-validationlayers xauth xvfb
+      - name: Check Ruby syntax, Vulkan ABI, DXRuby matrix, and tests
         env:
           VULKAN_HEADERS: /usr
         run: |
-          find bindings examples lib tools -name '*.rb' -print0 | xargs -0 -n 1 ruby -c
+          find bindings examples lib test tools -name '*.rb' -print0 | xargs -0 -n 1 ruby -c
           ruby tools/check_vulkan_abi.rb
+          ruby tools/dxruby/reconcile_matrix.rb
+          ruby tools/run_tests.rb
       - name: Probe SDL3 and Vulkan on X11 with lavapipe
         env:
           SDL_VIDEODRIVER: x11
@@ -46,13 +48,42 @@ jobs:
           $dll = Get-ChildItem -Path $sdl -Recurse -Filter SDL3.dll | Select-Object -First 1
           if (-not $dll) { throw 'SDL3.dll was not found in the archive' }
           "HAYABUSA_SDL3_LIBRARY=$($dll.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-      - name: Check x64 Ruby and SDL3 FFI loading
+      - name: Install Vulkan-Headers v1.4.309
         shell: pwsh
         run: |
-          Get-ChildItem -Path bindings,examples,lib,tools -Recurse -Filter '*.rb' | ForEach-Object {
+          $zip = Join-Path $env:RUNNER_TEMP 'Vulkan-Headers-1.4.309.zip'
+          $extract = Join-Path $env:RUNNER_TEMP 'Vulkan-Headers'
+          Invoke-WebRequest -Uri 'https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.309.zip' -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $extract -Force
+          $headers = Get-ChildItem -Path $extract -Directory | Select-Object -First 1
+          if (-not $headers -or -not (Test-Path (Join-Path $headers.FullName 'include/vulkan/vulkan.h')) -or -not (Test-Path (Join-Path $headers.FullName 'registry/vk.xml'))) {
+            throw 'Vulkan-Headers include/vulkan/vulkan.h or registry/vk.xml was not found in the archive'
+          }
+          "VULKAN_HEADERS=$($headers.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Check x64 Ruby, SDL3 FFI, Vulkan ABI, DXRuby matrix, and tests
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path bindings,examples,lib,test,tools -Recurse -Filter '*.rb' | ForEach-Object {
             ruby -c $_.FullName
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           bundle exec ruby -Ilib -rhayabusa/platform/sdl_vulkan_window -rhayabusa/graphics/vulkan_probe -e 'abort unless FFI::Pointer.size == 8'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $gcc = Get-Command gcc -ErrorAction SilentlyContinue
+          if ($gcc) {
+            $gccPath = $gcc.Source
+          } else {
+            $gccPath = @('C:\msys64\ucrt64\bin\gcc.exe', 'C:\msys64\mingw64\bin\gcc.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $gccPath) {
+            throw 'MSYS2 gcc was not found on PATH or C:\msys64'
+          }
+          Write-Host "Using gcc: $gccPath"
+          $env:PATH = "$(Split-Path $gccPath);$env:PATH"
+          $env:CC = $gccPath
           bundle exec ruby tools/check_vulkan_abi.rb
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          bundle exec ruby tools/dxruby/reconcile_matrix.rb
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          bundle exec ruby tools/run_tests.rb
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
