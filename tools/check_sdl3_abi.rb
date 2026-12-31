@@ -8,9 +8,11 @@ require "tmpdir"
 sdl3_runtime_loaded = true
 begin
   require_relative "../bindings/sdl3/sdl3"
-rescue FFI::NotFoundError
-  raise
-rescue LoadError
+rescue LoadError => error
+  # FFI::NotFoundError (< LoadError) indicates a missing symbol in a loaded SDL3 library;
+  # only fall back when the shared library itself is unavailable and no explicit path is set.
+  raise if error.is_a?(FFI::NotFoundError)
+
   explicit_library = ENV["HAYABUSA_SDL3_LIBRARY"]
   raise if explicit_library && !explicit_library.empty?
   raise unless defined?(Hayabusa::SDL3) &&
@@ -29,6 +31,7 @@ TYPE_WIDTH_CHECKS = {
   "sizeof_SDL_InitFlags" => [FFI.type_size(:uint32), 4],
   "sizeof_SDL_WindowFlags" => [FFI.type_size(:uint64), 8],
   "sizeof_bool" => [FFI.type_size(:bool), 1],
+  "sizeof_int" => [FFI.type_size(:int), 4],
   "sizeof_VkSurfaceKHR" => [FFI.type_size(:uint64), 8]
 }.freeze
 
@@ -56,13 +59,14 @@ if headers_root && !headers_root.empty?
     compiler_args = if File.basename(cc, ".*").casecmp?("cl")
                       [
                         "/nologo",
+                        "/we4133",
                         "/I#{include_dir}",
                         source,
                         "/Fo:#{File.join(directory, 'sdl3_abi_probe.obj')}",
                         "/Fe:#{executable}"
                       ]
                     else
-                      ["-I#{include_dir}", source, "-o", executable]
+                      ["-Werror=incompatible-pointer-types", "-I#{include_dir}", source, "-o", executable]
                     end
     begin
       _stdout, stderr, status = Open3.capture3(cc, *compiler_args)

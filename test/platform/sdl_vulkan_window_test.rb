@@ -109,6 +109,62 @@ class SDLVulkanWindowTest < Minitest::Test
     )
   end
 
+  def test_rejects_operations_after_close
+    sdl3 = build_fake_sdl3
+    instance = FFI::Pointer.new(0x2000)
+    window = Hayabusa::Platform::SDLVulkanWindow.new(title: "Test", width: 640, height: 480, sdl3: sdl3)
+    window.close
+    calls_after_close = sdl3.calls.dup
+
+    [
+      -> { window.vulkan_proc_address },
+      -> { window.vulkan_instance_extensions },
+      -> { window.create_vulkan_surface(instance) },
+      -> { window.destroy_vulkan_surface(instance, 0x3000) }
+    ].each do |operation|
+      error = assert_raises(RuntimeError, &operation)
+      assert_match(/closed/, error.message)
+    end
+
+    assert_equal calls_after_close, sdl3.calls
+  end
+
+  def test_close_continues_cleanup_when_destroy_or_unload_raises
+    destroy_error_sdl3 = build_fake_sdl3(destroy_window_error: "destroy failed")
+    window = Hayabusa::Platform::SDLVulkanWindow.new(title: "Test", width: 640, height: 480, sdl3: destroy_error_sdl3)
+
+    error = assert_raises(RuntimeError) { window.close }
+    assert_equal "destroy failed", error.message
+    assert_equal(
+      %i[
+        SDL_InitSubSystem
+        SDL_Vulkan_LoadLibrary
+        SDL_CreateWindow
+        SDL_DestroyWindow
+        SDL_Vulkan_UnloadLibrary
+        SDL_QuitSubSystem
+      ],
+      destroy_error_sdl3.calls
+    )
+
+    unload_error_sdl3 = build_fake_sdl3(unload_library_error: "unload failed")
+    window = Hayabusa::Platform::SDLVulkanWindow.new(title: "Test", width: 640, height: 480, sdl3: unload_error_sdl3)
+
+    error = assert_raises(RuntimeError) { window.close }
+    assert_equal "unload failed", error.message
+    assert_equal(
+      %i[
+        SDL_InitSubSystem
+        SDL_Vulkan_LoadLibrary
+        SDL_CreateWindow
+        SDL_DestroyWindow
+        SDL_Vulkan_UnloadLibrary
+        SDL_QuitSubSystem
+      ],
+      unload_error_sdl3.calls
+    )
+  end
+
   def test_vulkan_proc_address_returns_pointer_and_raises_on_null
     proc_address = FFI::Pointer.new(0x5678)
     sdl3 = build_fake_sdl3(proc_address: proc_address)
@@ -181,7 +237,9 @@ class SDLVulkanWindowTest < Minitest::Test
     extensions_pointer: FFI::Pointer::NULL,
     extensions_count: 0,
     create_surface: true,
-    surface_handle: 0x9000
+    surface_handle: 0x9000,
+    destroy_window_error: nil,
+    unload_library_error: nil
   )
     calls = []
     destroyed_surfaces = []
@@ -199,12 +257,18 @@ class SDLVulkanWindowTest < Minitest::Test
       calls << :SDL_Vulkan_LoadLibrary
       load_library
     end
-    mod.define_singleton_method(:SDL_Vulkan_UnloadLibrary) { calls << :SDL_Vulkan_UnloadLibrary }
+    mod.define_singleton_method(:SDL_Vulkan_UnloadLibrary) do
+      calls << :SDL_Vulkan_UnloadLibrary
+      raise unload_library_error if unload_library_error
+    end
     mod.define_singleton_method(:SDL_CreateWindow) do |_title, _width, _height, _flags|
       calls << :SDL_CreateWindow
       window_handle
     end
-    mod.define_singleton_method(:SDL_DestroyWindow) { |_window| calls << :SDL_DestroyWindow }
+    mod.define_singleton_method(:SDL_DestroyWindow) do |_window|
+      calls << :SDL_DestroyWindow
+      raise destroy_window_error if destroy_window_error
+    end
     mod.define_singleton_method(:SDL_Vulkan_GetVkGetInstanceProcAddr) do
       calls << :SDL_Vulkan_GetVkGetInstanceProcAddr
       proc_address

@@ -5,6 +5,7 @@
 /vendor/bundle/
 /pkg/
 /coverage/
+/Gemfile.lock
 *.o
 *.obj
 *.so
