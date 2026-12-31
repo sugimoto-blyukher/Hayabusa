@@ -1,12 +1,8 @@
 # 開発引き継ぎ
 
-各プロバイダー交代時またはマイルストーン完了時に必要な範囲で更新する。詳細な履歴は Git に記録する。
+詳細な履歴は Git に記録する。
 
-- 現在の Phase: P0、実装未着手
-- 完了: GitHub 初期化、実装仕様書 v0.4、AGENTS.md、TESTING.md、サブエージェント運用方針（技術責任者型の親、専門役割、最大6体、動的モデル割当、レビュー分離、コンテキスト選別・エスカレーション）
-- 完了（追加）: AGY / Codex のプロジェクト専用ネイティブ設定と役割定義（docs/agent-setup.md）。
-- 検証: ドキュメント配置、設定構文の確認のみ。各クライアントでのエージェント検出・モデル対応・実際の起動は未確認。Ruby/SDL3/Vulkan のビルド・実機試験は未実施
-- 作業ブランチ: なし（開始前に最新 Git 状態を確認）
-- 次の担当: Codex
-- 次の作業: SUBAGENTS.md の Phase 0 作業案を使い、最小 SDL3/Vulkan 初期化、ABI/環境確認、DXRuby 1.4.6 互換マトリクスを進める。P1 の三角形描画は最小初期化の確認後に行う
-- ブロッカー: 使用可能な SDK、GPU ドライバ、Linux/Windows の検証環境はまだ未確認
+- 現在の Phase: P0 実装中。SDL 3.2.10 の Ruby-FFI バインディングと Vulkan 用ウィンドウを追加。
+- 最終検証: Debian 13 x86-64、Ruby 3.3.13、FFI 1.17.0、SDL 3.2.10、Xvfb でウィンドウを作成し、Vulkan loader の関数ポインターと `VK_KHR_surface` / `VK_KHR_xlib_surface` を取得。Native の差分を独立レビューし、SDL video サブシステムの所有権を修正。
+- 作業ブランチ: `phase-0/bootstrap`。担当 worktree の `p0/graphics`、`p0/compatibility` は統合前。
+- 次の作業: Vulkan 1.2 instance / surface / デバイスのスモーク実行と CI、DXRuby 1.4.6 の参照資料と API マトリクスを統合する。Windows と実機 GPU の双方で初期化を検証する。
