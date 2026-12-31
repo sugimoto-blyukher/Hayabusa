@@ -88,6 +88,26 @@ jobs:
             echo "Phase 2 2D-only Vulkan validation reported errors" >&2
             exit 1
           fi
+          set +e
+          phase3_output=$(SDL_AUDIODRIVER=dummy timeout -k 2 30 xvfb-run -a ruby examples/phase3_scenes.rb --validation --frames 15 --transition-test 2>&1)
+          phase3_status=$?
+          set -e
+          printf '%s\n' "$phase3_output"
+          if [ "$phase3_status" -ne 0 ]; then
+            exit "$phase3_status"
+          fi
+          if printf '%s\n' "$phase3_output" | grep -Eq 'Validation Error|VUID-'; then
+            echo "Phase 3 Vulkan validation reported errors" >&2
+            exit 1
+          fi
+          if ! printf '%s\n' "$phase3_output" | grep -Eq 'Transitions: [2-9][0-9]*'; then
+            echo "Phase 3 transition test did not observe expected scene transitions" >&2
+            exit 1
+          fi
+          if ! printf '%s\n' "$phase3_output" | grep -Eq 'GpuReaped: [1-9][0-9]*'; then
+            echo "Phase 3 transition test did not reap any GPU resources" >&2
+            exit 1
+          fi
   windows:
     runs-on: windows-2022
     steps:
