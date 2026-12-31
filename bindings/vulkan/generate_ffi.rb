@@ -4,6 +4,112 @@ require "fileutils"
 require "optparse"
 require "rexml/document"
 
+STRUCT_NAMES = %w[
+  VkApplicationInfo
+  VkInstanceCreateInfo
+  VkExtensionProperties
+  VkPhysicalDeviceFeatures
+  VkPhysicalDeviceFeatures2
+  VkPhysicalDeviceVulkan12Features
+  VkDeviceQueueCreateInfo
+  VkDeviceCreateInfo
+].freeze
+
+SCALAR_TYPES = {
+  "char" => ":char",
+  "uint8_t" => ":uint8",
+  "uint32_t" => ":uint32",
+  "int32_t" => ":int32",
+  "uint64_t" => ":uint64",
+  "int64_t" => ":int64",
+  "float" => ":float",
+  "double" => ":double"
+}.freeze
+
+def struct_class_name(struct_name)
+  "Vulkan#{struct_name.delete_prefix('Vk')}"
+end
+
+def vulkan_api?(element)
+  api = element.attributes["api"]
+  api.nil? || api.split(",").include?("vulkan")
+end
+
+def load_enum_values(document)
+  values = {}
+  aliases = {}
+  document.elements.each("/registry/enums/enum") do |enum_el|
+    next unless vulkan_api?(enum_el)
+
+    name = enum_el.attributes["name"]
+    next unless name
+
+    if (value = enum_el.attributes["value"]) && value.match?(/\A\d+\z/)
+      values[name] = value.to_i
+    elsif (target = enum_el.attributes["alias"])
+      aliases[name] = target
+    end
+  end
+  aliases.each { |name, target| values[name] ||= values[target] }
+  values
+end
+
+def load_uint32_vk_types(document)
+  uint32_types = { "VkBool32" => true, "VkStructureType" => true }
+  document.elements.each("/registry/types/type") do |type_el|
+    next unless vulkan_api?(type_el)
+
+    category = type_el.attributes["category"]
+    name = type_el.attributes["name"] || type_el.elements["name"]&.text
+    next unless name
+
+    if category == "enum" || (category == "bitmask" && type_el.elements["type"]&.text == "VkFlags")
+      uint32_types[name] = true
+    end
+  end
+  uint32_types
+end
+
+def resolve_array_length(member, declaration, enum_values, struct_name, field_name)
+  name_end = declaration.index("</name>")
+  abort "missing </name> in #{struct_name}.#{field_name}" unless name_end
+
+  suffix = declaration[(name_end + "</name>".length)..].strip
+  return nil if suffix.empty?
+
+  enum_el = member.elements["enum"]
+  if enum_el && suffix.match?(/\A\[<enum>[^<]+<\/enum>\]\z/)
+    enum_name = enum_el.text.strip
+    return enum_values.fetch(enum_name) do
+      abort "unresolved array enum #{enum_name} in #{struct_name}.#{field_name}"
+    end
+  end
+
+  return Regexp.last_match(1).to_i if suffix.match?(/\A\[(\d+)\]\z/)
+
+  abort "unsupported array field in #{struct_name}.#{field_name}: #{suffix}"
+end
+
+def order_structs(struct_names, dependencies)
+  ordered = []
+  state = {}
+  visit = lambda do |name|
+    case state[name]
+    when :done
+      return
+    when :visiting
+      abort "cyclic struct dependency involving #{name}"
+    end
+
+    state[name] = :visiting
+    dependencies.fetch(name).each { |dep| visit.call(dep) }
+    state[name] = :done
+    ordered << name
+  end
+  struct_names.each { |name| visit.call(name) }
+  ordered
+end
+
 options = { output: File.expand_path("generated_structs.rb", __dir__) }
 OptionParser.new do |parser|
   parser.on("--input PATH", "Vulkan-Headers registry/vk.xml") { |value| options[:input] = value }
@@ -20,26 +126,55 @@ unless options[:input]
 end
 
 document = REXML::Document.new(File.read(options[:input]))
-struct_names = %w[VkApplicationInfo VkInstanceCreateInfo]
-members_by_struct = struct_names.to_h do |struct_name|
-  element = REXML::XPath.first(document, "/registry/types/type[@name='#{struct_name}']")
-  abort "#{struct_name} missing from #{options[:input]}" unless element
+enum_values = load_enum_values(document)
+uint32_vk_types = load_uint32_vk_types(document)
 
-  members = element.get_elements("member").map do |member|
-    name = member.elements["name"].text
-    declaration = member.to_s
-    declared_type = member.elements["type"].text
-    type = if declaration.include?("*")
-             ":pointer"
-           elsif declared_type == "uint32_t" || declared_type.start_with?("Vk")
-             ":uint32"
-           else
-             abort "unsupported ABI field in #{struct_name}.#{name}"
-           end
-    [name, type]
-  end
-  [struct_name, members]
+struct_set = STRUCT_NAMES.to_h { |name| [name, true] }
+struct_elements = {}
+document.elements.each("/registry/types/type[@category='struct']") do |type_el|
+  next unless vulkan_api?(type_el)
+
+  name = type_el.attributes["name"]
+  struct_elements[name] = type_el if struct_set[name]
 end
+
+members_by_struct = {}
+dependencies = {}
+
+STRUCT_NAMES.each do |struct_name|
+  element = struct_elements[struct_name] || abort("#{struct_name} missing from #{options[:input]}")
+  deps = []
+  members = element.get_elements("member").select { |member| vulkan_api?(member) }.map do |member|
+    name = member.elements["name"].text
+    declared_type = member.elements["type"].text
+    declaration = member.children
+      .reject { |node| node.is_a?(REXML::Element) && node.name == "comment" }
+      .map(&:to_s)
+      .join
+
+    array_length = resolve_array_length(member, declaration, enum_values, struct_name, name)
+    ffi_type = if declaration.include?("*")
+                 ":pointer"
+               elsif struct_set[declared_type]
+                 deps << declared_type unless deps.include?(declared_type)
+                 struct_class_name(declared_type)
+               elsif SCALAR_TYPES.key?(declared_type)
+                 SCALAR_TYPES.fetch(declared_type)
+               elsif uint32_vk_types[declared_type]
+                 ":uint32"
+               else
+                 abort "unsupported ABI field in #{struct_name}.#{name} (#{declared_type})"
+               end
+
+    formatted_type = array_length ? "[#{ffi_type}, #{array_length}]" : ffi_type
+    [name, formatted_type]
+  end
+
+  members_by_struct[struct_name] = members
+  dependencies[struct_name] = deps
+end
+
+ordered_structs = order_structs(STRUCT_NAMES, dependencies)
 
 FileUtils.mkdir_p(File.dirname(options[:output]))
 File.open(options[:output], "w") do |file|
@@ -49,11 +184,11 @@ File.open(options[:output], "w") do |file|
   file.puts
   file.puts "module Hayabusa"
   file.puts "  module Graphics"
-  members_by_struct.each do |struct_name, members|
-    class_name = "Vulkan#{struct_name.delete_prefix('Vk')}"
+  ordered_structs.each do |struct_name|
+    class_name = struct_class_name(struct_name)
     file.puts "    class #{class_name} < FFI::Struct"
     file.puts "      layout("
-    members.each do |name, type|
+    members_by_struct.fetch(struct_name).each do |name, type|
       file.puts "        :#{name}, #{type},"
     end
     file.puts "      )"

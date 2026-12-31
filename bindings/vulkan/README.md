@@ -10,10 +10,10 @@ ruby bindings/vulkan/generate_ffi.rb --input "$VULKAN_HEADERS/registry/vk.xml"
 
 For Debian's packaged layout, `--input "$VULKAN_HEADERS/share/vulkan/registry/vk.xml"` selects the same upstream registry file.
 
-The focused 64-bit layout check compiles `tools/vulkan_abi_probe.c` against the same headers and compares the FFI create-info layouts and the opaque property-buffer fields used by the probe:
+The focused 64-bit layout check verifies all generated Vulkan 1.2 FFI struct layouts (`VkApplicationInfo`, `VkInstanceCreateInfo`, `VkExtensionProperties`, `VkPhysicalDeviceFeatures`, `VkPhysicalDeviceFeatures2`, `VkPhysicalDeviceVulkan12Features`, `VkDeviceQueueCreateInfo`, `VkDeviceCreateInfo`). When `VULKAN_HEADERS` is set, it compiles `tools/vulkan_abi_probe.c` (using `CC`, defaulting to `cc`) against the headers and cross-checks C `sizeof` / `offsetof` against the Ruby FFI layouts and opaque property-buffer offsets (`VkPhysicalDeviceProperties`, `VkQueueFamilyProperties`):
 
 ```sh
-ruby tools/check_vulkan_abi.rb
+VULKAN_HEADERS=/usr ruby tools/check_vulkan_abi.rb
 ```
 
 The runtime passes Vulkan results as signed 32-bit values. Surface handles use 64-bit integers on the supported x86-64 targets.

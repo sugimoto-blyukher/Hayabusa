@@ -12,9 +12,14 @@ module Hayabusa
     class VulkanProbe
       VK_SUCCESS = 0
       VK_INCOMPLETE = 5
+      VK_ERROR_LAYER_NOT_PRESENT = -6
       VK_API_VERSION_1_2 = (1 << 22) | (2 << 12)
       VK_STRUCTURE_TYPE_APPLICATION_INFO = 0
       VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO = 1
+      VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO = 2
+      VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO = 3
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES = 51
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 = 1000059000
       # ABI values follow Vulkan-Headers v1.4.309 (vulkan_core.h) on the
       # project's Linux/Windows x86-64 targets. The focused ABI check keeps
       # the FFI create-info layouts visible and verifiable.
@@ -22,10 +27,37 @@ module Hayabusa
       VK_PHYSICAL_DEVICE_PROPERTIES_SIZE = 824
       VK_QUEUE_FAMILY_PROPERTIES_SIZE = 24
       VK_VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
+      VK_KHR_SWAPCHAIN_EXTENSION_NAME = "VK_KHR_swapchain"
       VK_QUEUE_GRAPHICS_BIT = 0x1
+      MAX_ENUMERATION_RETRIES = 5
 
       def self.run(window, validation: false)
         new(window, validation: validation).run
+      end
+
+      def self.supports_vulkan_12?(version)
+        major = (version >> 22) & 0x7f
+        minor = (version >> 12) & 0x3ff
+        major > 1 || (major == 1 && minor >= 2)
+      end
+
+      def self.select_queue_families(graphics_candidates, present_candidates)
+        common = graphics_candidates.find { |index| present_candidates.include?(index) }
+        [common || graphics_candidates.first, common || present_candidates.first]
+      end
+
+      def self.device_supported?(api_version:, graphics_queue_family:, present_queue_family:, swapchain_supported:, timeline_semaphore:)
+        supports_vulkan_12?(api_version) &&
+          !graphics_queue_family.nil? &&
+          !present_queue_family.nil? &&
+          swapchain_supported &&
+          timeline_semaphore
+      end
+
+      def self.select_device(devices)
+        supported = devices.select { |device| device[:supported] }
+        supported.find { |device| device[:graphics_queue_family] == device[:present_queue_family] } ||
+          supported.first
       end
 
       def initialize(window, validation:)
@@ -37,6 +69,11 @@ module Hayabusa
       end
 
       def run
+        instance = nil
+        surface = nil
+        logical_device = nil
+        get_device_proc_addr = nil
+
         version_pointer = FFI::MemoryPointer.new(:uint32)
         enumerate_version = instance_function("vkEnumerateInstanceVersion", [:pointer])
         check("vkEnumerateInstanceVersion", enumerate_version.call(version_pointer))
@@ -46,20 +83,56 @@ module Hayabusa
         instance = create_instance
         @instance = instance
         surface = @window.create_vulkan_surface(instance)
-        devices = enumerate_devices(instance, surface)
+        raise VulkanError, "create_vulkan_surface returned VK_NULL_HANDLE" if surface.nil? || surface == 0
+        devices, physical_device_handles = enumerate_devices(instance, surface)
+
+        selected = self.class.select_device(devices)
+        unless selected
+          raise VulkanError,
+            "no physical device supports Vulkan 1.2 with graphics/present queues, " \
+            "#{VK_KHR_SWAPCHAIN_EXTENSION_NAME}, and timelineSemaphore"
+        end
+
+        selected_handle = physical_device_handles.fetch(devices.index { |device| device.equal?(selected) })
+        get_device_proc_addr = function("vkGetDeviceProcAddr", [:pointer, :string], :pointer, instance)
+        logical_device = create_logical_device(instance, selected_handle, selected)
+        verify_device_queues(logical_device, selected, get_device_proc_addr)
 
         {
           loader_version: format_version(loader_version),
           instance_version: format_version(VK_API_VERSION_1_2),
           physical_devices: devices,
+          selected_device: {
+            name: selected[:name],
+            api_version: selected[:api_version],
+            graphics_queue_family: selected[:graphics_queue_family],
+            present_queue_family: selected[:present_queue_family],
+            swapchain_supported: selected[:swapchain_supported],
+            timeline_semaphore: selected[:timeline_semaphore],
+            descriptor_indexing: selected[:descriptor_indexing],
+            logical_device_created: true
+          },
           validation_enabled: @validation
         }
       ensure
-        if instance
-          begin
-            @window.destroy_vulkan_surface(instance, surface) if surface
-          ensure
-            destroy_instance(instance)
+        # Destroy in reverse dependency order regardless of where an error occurred.
+        begin
+          if logical_device && !logical_device.null?
+            destroy_device(logical_device, get_device_proc_addr)
+            logical_device = nil
+          end
+        ensure
+          if instance && !instance.null?
+            begin
+              if surface && surface != 0
+                @window.destroy_vulkan_surface(instance, surface)
+                surface = nil
+              end
+            ensure
+              destroy_instance(instance)
+              instance = nil
+              @instance = nil
+            end
           end
         end
       end
@@ -100,12 +173,17 @@ module Hayabusa
 
         output = FFI::MemoryPointer.new(:pointer)
         create = function("vkCreateInstance", [:pointer, :pointer, :pointer], :int32)
+        keep_alive = [extension_names, names, layers, layer_name_array, app_name, application_info, create_info]
         result = create.call(create_info, FFI::Pointer::NULL, output)
-        if @validation && result == -6
+        keep_alive.clear
+        if @validation && result == VK_ERROR_LAYER_NOT_PRESENT
           raise VulkanError, "vkCreateInstance failed because #{VK_VALIDATION_LAYER} is unavailable"
         end
         check("vkCreateInstance", result)
-        output.read_pointer
+        instance = output.read_pointer
+        raise VulkanError, "vkCreateInstance returned a NULL instance handle" if instance.null?
+
+        instance
       end
 
       def enumerate_devices(instance, surface)
@@ -113,27 +191,40 @@ module Hayabusa
         count = FFI::MemoryPointer.new(:uint32)
         result = enumerate.call(instance, count, FFI::Pointer::NULL)
         check("vkEnumeratePhysicalDevices", result)
-        handles = FFI::MemoryPointer.new(:pointer, count.read_uint32)
+        total = count.read_uint32
+        return [[], []] if total.zero?
+
+        handles = FFI::MemoryPointer.new(:pointer, total)
         result = enumerate.call(instance, count, handles)
         raise VulkanError, "vkEnumeratePhysicalDevices returned VK_INCOMPLETE while filling the allocated handle array" if result == VK_INCOMPLETE
         check("vkEnumeratePhysicalDevices", result)
 
-        devices = (0...[count.read_uint32, handles.size / FFI::Pointer.size].min).map do |index|
-          device = handles.get_pointer(index * FFI::Pointer.size)
+        available = [count.read_uint32, handles.size / FFI::Pointer.size].min
+        device_handles = Array.new(available) { |index| handles.get_pointer(index * FFI::Pointer.size) }
+        devices = device_handles.map do |device|
           properties = physical_device_properties(device)
           graphics_family, present_family = queue_families(device, surface)
+          swapchain_supported = enumerate_device_extensions(device).include?(VK_KHR_SWAPCHAIN_EXTENSION_NAME)
+          features = physical_device_vulkan_12_features(device, properties[:api_version])
+          supported = self.class.device_supported?(
+            api_version: properties[:api_version],
+            graphics_queue_family: graphics_family,
+            present_queue_family: present_family,
+            swapchain_supported: swapchain_supported,
+            timeline_semaphore: features[:timeline_semaphore]
+          )
           {
             name: properties[:name],
             api_version: format_version(properties[:api_version]),
             graphics_queue_family: graphics_family,
             present_queue_family: present_family,
-            supported: supports_vulkan_12?(properties[:api_version]) && !graphics_family.nil? && !present_family.nil?
+            swapchain_supported: swapchain_supported,
+            timeline_semaphore: features[:timeline_semaphore],
+            descriptor_indexing: features[:descriptor_indexing],
+            supported: supported
           }
         end
-        unless devices.any? { |device| device[:supported] }
-          raise VulkanError, "no physical device supports Vulkan 1.2 with graphics and presentation queues"
-        end
-        devices
+        [devices, device_handles]
       end
 
       def physical_device_properties(device)
@@ -150,13 +241,13 @@ module Hayabusa
         count = FFI::MemoryPointer.new(:uint32)
         enumerate.call(device, count, FFI::Pointer::NULL)
         total = count.read_uint32
+        return [nil, nil] if total.zero?
+
         bytes = FFI::MemoryPointer.new(:char, VK_QUEUE_FAMILY_PROPERTIES_SIZE * total)
         enumerate.call(device, count, bytes)
         raise VulkanError, "vkGetPhysicalDeviceQueueFamilyProperties returned an inconsistent count" if count.read_uint32 > total
         support = function("vkGetPhysicalDeviceSurfaceSupportKHR", [:pointer, :uint32, :pointer, :pointer], :int32, @instance)
 
-        graphics = nil
-        present = nil
         graphics_candidates = []
         present_candidates = []
         available = [count.read_uint32, bytes.size / VK_QUEUE_FAMILY_PROPERTIES_SIZE].min
@@ -171,10 +262,137 @@ module Hayabusa
           check("vkGetPhysicalDeviceSurfaceSupportKHR", support.call(device, index, FFI::Pointer.new(surface), supported))
           present_candidates << index if supported.read_uint32 != 0
         end
-        common = graphics_candidates.find { |index| present_candidates.include?(index) }
-        graphics = common || graphics_candidates.first
-        present = common || present_candidates.first
-        [graphics, present]
+        self.class.select_queue_families(graphics_candidates, present_candidates)
+      end
+
+      def enumerate_device_extensions(device)
+        enumerate = function("vkEnumerateDeviceExtensionProperties", [:pointer, :pointer, :pointer, :pointer], :int32)
+        count = FFI::MemoryPointer.new(:uint32)
+
+        MAX_ENUMERATION_RETRIES.times do
+          check("vkEnumerateDeviceExtensionProperties", enumerate.call(device, FFI::Pointer::NULL, count, FFI::Pointer::NULL))
+          total = count.read_uint32
+          return [] if total.zero?
+
+          properties = FFI::MemoryPointer.new(VulkanExtensionProperties, total)
+          result = enumerate.call(device, FFI::Pointer::NULL, count, properties)
+          next if result == VK_INCOMPLETE
+
+          check("vkEnumerateDeviceExtensionProperties", result)
+          available = [count.read_uint32, total].min
+          return Array.new(available) do |index|
+            entry = VulkanExtensionProperties.new(properties + index * VulkanExtensionProperties.size)
+            entry[:extensionName].to_s
+          end
+        end
+
+        raise VulkanError, "vkEnumerateDeviceExtensionProperties repeatedly returned VK_INCOMPLETE"
+      end
+
+      def physical_device_vulkan_12_features(device, api_version)
+        unless self.class.supports_vulkan_12?(api_version)
+          return { timeline_semaphore: false, descriptor_indexing: false }
+        end
+
+        vk12_features = VulkanPhysicalDeviceVulkan12Features.new
+        vk12_features[:sType] = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES
+        vk12_features[:pNext] = FFI::Pointer::NULL
+
+        features2 = VulkanPhysicalDeviceFeatures2.new
+        features2[:sType] = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2
+        features2[:pNext] = vk12_features
+
+        function("vkGetPhysicalDeviceFeatures2", [:pointer, :pointer], :void).call(device, features2)
+        {
+          timeline_semaphore: vk12_features[:timelineSemaphore] != 0,
+          descriptor_indexing: vk12_features[:descriptorIndexing] != 0
+        }
+      end
+
+      def create_logical_device(instance, physical_device, device_info)
+        queue_families = [device_info[:graphics_queue_family], device_info[:present_queue_family]].uniq
+        priority = FFI::MemoryPointer.new(:float, 1)
+        priority.write_float(1.0)
+
+        queue_create_infos_mem = FFI::MemoryPointer.new(VulkanDeviceQueueCreateInfo, queue_families.length)
+        queue_create_infos = queue_families.each_with_index.map do |family_index, index|
+          queue_info = VulkanDeviceQueueCreateInfo.new(queue_create_infos_mem + index * VulkanDeviceQueueCreateInfo.size)
+          queue_info[:sType] = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO
+          queue_info[:pNext] = FFI::Pointer::NULL
+          queue_info[:flags] = 0
+          queue_info[:queueFamilyIndex] = family_index
+          queue_info[:queueCount] = 1
+          queue_info[:pQueuePriorities] = priority
+          queue_info
+        end
+
+        vk12_features = VulkanPhysicalDeviceVulkan12Features.new
+        vk12_features[:sType] = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES
+        vk12_features[:pNext] = FFI::Pointer::NULL
+        vk12_features[:timelineSemaphore] = 1
+
+        extension_name = FFI::MemoryPointer.from_string(VK_KHR_SWAPCHAIN_EXTENSION_NAME)
+        extension_names = FFI::MemoryPointer.new(:pointer, 1)
+        extension_names.put_pointer(0, extension_name)
+
+        device_create_info = VulkanDeviceCreateInfo.new
+        device_create_info[:sType] = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO
+        device_create_info[:pNext] = vk12_features
+        device_create_info[:flags] = 0
+        device_create_info[:queueCreateInfoCount] = queue_families.length
+        device_create_info[:pQueueCreateInfos] = queue_create_infos_mem
+        device_create_info[:enabledLayerCount] = 0
+        device_create_info[:ppEnabledLayerNames] = FFI::Pointer::NULL
+        device_create_info[:enabledExtensionCount] = 1
+        device_create_info[:ppEnabledExtensionNames] = extension_names
+        device_create_info[:pEnabledFeatures] = FFI::Pointer::NULL
+
+        output = FFI::MemoryPointer.new(:pointer)
+        create_device = function("vkCreateDevice", [:pointer, :pointer, :pointer, :pointer], :int32, instance)
+        # Keep FFI backing pointers referenced until vkCreateDevice returns.
+        keep_alive = [
+          priority,
+          queue_create_infos_mem,
+          queue_create_infos,
+          vk12_features,
+          extension_name,
+          extension_names,
+          device_create_info
+        ]
+        result = create_device.call(physical_device, device_create_info, FFI::Pointer::NULL, output)
+        keep_alive.clear
+        check("vkCreateDevice", result)
+
+        logical_device = output.read_pointer
+        raise VulkanError, "vkCreateDevice returned a NULL device handle" if logical_device.null?
+
+        logical_device
+      end
+
+      def verify_device_queues(logical_device, device_info, get_device_proc_addr)
+        get_device_queue = device_function(
+          logical_device,
+          "vkGetDeviceQueue",
+          [:pointer, :uint32, :uint32, :pointer],
+          :void,
+          get_device_proc_addr
+        )
+        fetch_device_queue(get_device_queue, logical_device, device_info[:graphics_queue_family], "graphics")
+        fetch_device_queue(get_device_queue, logical_device, device_info[:present_queue_family], "present")
+      end
+
+      def fetch_device_queue(get_device_queue, logical_device, queue_family_index, label)
+        queue_pointer = FFI::MemoryPointer.new(:pointer)
+        get_device_queue.call(logical_device, queue_family_index, 0, queue_pointer)
+        queue = queue_pointer.read_pointer
+        raise VulkanError, "vkGetDeviceQueue returned a NULL #{label} queue" if queue.null?
+
+        queue
+      end
+
+      def destroy_device(logical_device, get_device_proc_addr)
+        device_function(logical_device, "vkDestroyDevice", [:pointer, :pointer], :void, get_device_proc_addr)
+          .call(logical_device, FFI::Pointer::NULL)
       end
 
       def destroy_instance(instance)
@@ -184,15 +402,9 @@ module Hayabusa
       def ensure_vulkan_12!(version, label)
         major = (version >> 22) & 0x7f
         minor = (version >> 12) & 0x3ff
-        return if major > 1 || (major == 1 && minor >= 2)
+        return if self.class.supports_vulkan_12?(version)
 
         raise VulkanError, "#{label} supports Vulkan #{major}.#{minor}, but Vulkan 1.2 is required"
-      end
-
-      def supports_vulkan_12?(version)
-        major = (version >> 22) & 0x7f
-        minor = (version >> 12) & 0x3ff
-        major > 1 || (major == 1 && minor >= 2)
       end
 
       def format_version(version)
@@ -208,6 +420,13 @@ module Hayabusa
       def function(name, argument_types, return_type, instance = @instance || FFI::Pointer::NULL)
         address = @get_instance_proc_address.call(instance, name)
         raise VulkanError, "Vulkan loader does not expose #{name}" if address.null?
+
+        FFI::Function.new(return_type, argument_types, address)
+      end
+
+      def device_function(logical_device, name, argument_types, return_type, get_device_proc_addr)
+        address = get_device_proc_addr.call(logical_device, name)
+        raise VulkanError, "Vulkan device does not expose #{name}" if address.null?
 
         FFI::Function.new(return_type, argument_types, address)
       end

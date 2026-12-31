@@ -29,5 +29,160 @@ module Hayabusa
       )
     end
 
+    class VulkanExtensionProperties < FFI::Struct
+      layout(
+        :extensionName, [:char, 256],
+        :specVersion, :uint32,
+      )
+    end
+
+    class VulkanPhysicalDeviceFeatures < FFI::Struct
+      layout(
+        :robustBufferAccess, :uint32,
+        :fullDrawIndexUint32, :uint32,
+        :imageCubeArray, :uint32,
+        :independentBlend, :uint32,
+        :geometryShader, :uint32,
+        :tessellationShader, :uint32,
+        :sampleRateShading, :uint32,
+        :dualSrcBlend, :uint32,
+        :logicOp, :uint32,
+        :multiDrawIndirect, :uint32,
+        :drawIndirectFirstInstance, :uint32,
+        :depthClamp, :uint32,
+        :depthBiasClamp, :uint32,
+        :fillModeNonSolid, :uint32,
+        :depthBounds, :uint32,
+        :wideLines, :uint32,
+        :largePoints, :uint32,
+        :alphaToOne, :uint32,
+        :multiViewport, :uint32,
+        :samplerAnisotropy, :uint32,
+        :textureCompressionETC2, :uint32,
+        :textureCompressionASTC_LDR, :uint32,
+        :textureCompressionBC, :uint32,
+        :occlusionQueryPrecise, :uint32,
+        :pipelineStatisticsQuery, :uint32,
+        :vertexPipelineStoresAndAtomics, :uint32,
+        :fragmentStoresAndAtomics, :uint32,
+        :shaderTessellationAndGeometryPointSize, :uint32,
+        :shaderImageGatherExtended, :uint32,
+        :shaderStorageImageExtendedFormats, :uint32,
+        :shaderStorageImageMultisample, :uint32,
+        :shaderStorageImageReadWithoutFormat, :uint32,
+        :shaderStorageImageWriteWithoutFormat, :uint32,
+        :shaderUniformBufferArrayDynamicIndexing, :uint32,
+        :shaderSampledImageArrayDynamicIndexing, :uint32,
+        :shaderStorageBufferArrayDynamicIndexing, :uint32,
+        :shaderStorageImageArrayDynamicIndexing, :uint32,
+        :shaderClipDistance, :uint32,
+        :shaderCullDistance, :uint32,
+        :shaderFloat64, :uint32,
+        :shaderInt64, :uint32,
+        :shaderInt16, :uint32,
+        :shaderResourceResidency, :uint32,
+        :shaderResourceMinLod, :uint32,
+        :sparseBinding, :uint32,
+        :sparseResidencyBuffer, :uint32,
+        :sparseResidencyImage2D, :uint32,
+        :sparseResidencyImage3D, :uint32,
+        :sparseResidency2Samples, :uint32,
+        :sparseResidency4Samples, :uint32,
+        :sparseResidency8Samples, :uint32,
+        :sparseResidency16Samples, :uint32,
+        :sparseResidencyAliased, :uint32,
+        :variableMultisampleRate, :uint32,
+        :inheritedQueries, :uint32,
+      )
+    end
+
+    class VulkanPhysicalDeviceFeatures2 < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :features, VulkanPhysicalDeviceFeatures,
+      )
+    end
+
+    class VulkanPhysicalDeviceVulkan12Features < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :samplerMirrorClampToEdge, :uint32,
+        :drawIndirectCount, :uint32,
+        :storageBuffer8BitAccess, :uint32,
+        :uniformAndStorageBuffer8BitAccess, :uint32,
+        :storagePushConstant8, :uint32,
+        :shaderBufferInt64Atomics, :uint32,
+        :shaderSharedInt64Atomics, :uint32,
+        :shaderFloat16, :uint32,
+        :shaderInt8, :uint32,
+        :descriptorIndexing, :uint32,
+        :shaderInputAttachmentArrayDynamicIndexing, :uint32,
+        :shaderUniformTexelBufferArrayDynamicIndexing, :uint32,
+        :shaderStorageTexelBufferArrayDynamicIndexing, :uint32,
+        :shaderUniformBufferArrayNonUniformIndexing, :uint32,
+        :shaderSampledImageArrayNonUniformIndexing, :uint32,
+        :shaderStorageBufferArrayNonUniformIndexing, :uint32,
+        :shaderStorageImageArrayNonUniformIndexing, :uint32,
+        :shaderInputAttachmentArrayNonUniformIndexing, :uint32,
+        :shaderUniformTexelBufferArrayNonUniformIndexing, :uint32,
+        :shaderStorageTexelBufferArrayNonUniformIndexing, :uint32,
+        :descriptorBindingUniformBufferUpdateAfterBind, :uint32,
+        :descriptorBindingSampledImageUpdateAfterBind, :uint32,
+        :descriptorBindingStorageImageUpdateAfterBind, :uint32,
+        :descriptorBindingStorageBufferUpdateAfterBind, :uint32,
+        :descriptorBindingUniformTexelBufferUpdateAfterBind, :uint32,
+        :descriptorBindingStorageTexelBufferUpdateAfterBind, :uint32,
+        :descriptorBindingUpdateUnusedWhilePending, :uint32,
+        :descriptorBindingPartiallyBound, :uint32,
+        :descriptorBindingVariableDescriptorCount, :uint32,
+        :runtimeDescriptorArray, :uint32,
+        :samplerFilterMinmax, :uint32,
+        :scalarBlockLayout, :uint32,
+        :imagelessFramebuffer, :uint32,
+        :uniformBufferStandardLayout, :uint32,
+        :shaderSubgroupExtendedTypes, :uint32,
+        :separateDepthStencilLayouts, :uint32,
+        :hostQueryReset, :uint32,
+        :timelineSemaphore, :uint32,
+        :bufferDeviceAddress, :uint32,
+        :bufferDeviceAddressCaptureReplay, :uint32,
+        :bufferDeviceAddressMultiDevice, :uint32,
+        :vulkanMemoryModel, :uint32,
+        :vulkanMemoryModelDeviceScope, :uint32,
+        :vulkanMemoryModelAvailabilityVisibilityChains, :uint32,
+        :shaderOutputViewportIndex, :uint32,
+        :shaderOutputLayer, :uint32,
+        :subgroupBroadcastDynamicId, :uint32,
+      )
+    end
+
+    class VulkanDeviceQueueCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :queueFamilyIndex, :uint32,
+        :queueCount, :uint32,
+        :pQueuePriorities, :pointer,
+      )
+    end
+
+    class VulkanDeviceCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :queueCreateInfoCount, :uint32,
+        :pQueueCreateInfos, :pointer,
+        :enabledLayerCount, :uint32,
+        :ppEnabledLayerNames, :pointer,
+        :enabledExtensionCount, :uint32,
+        :ppEnabledExtensionNames, :pointer,
+        :pEnabledFeatures, :pointer,
+      )
+    end
+
   end
 end
