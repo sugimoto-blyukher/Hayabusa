@@ -185,5 +185,456 @@ module Hayabusa
       )
     end
 
+    class VulkanExtent2D < FFI::Struct
+      layout(
+        :width, :uint32,
+        :height, :uint32,
+      )
+    end
+
+    class VulkanOffset2D < FFI::Struct
+      layout(
+        :x, :int32,
+        :y, :int32,
+      )
+    end
+
+    class VulkanRect2D < FFI::Struct
+      layout(
+        :offset, VulkanOffset2D,
+        :extent, VulkanExtent2D,
+      )
+    end
+
+    class VulkanSurfaceCapabilitiesKHR < FFI::Struct
+      layout(
+        :minImageCount, :uint32,
+        :maxImageCount, :uint32,
+        :currentExtent, VulkanExtent2D,
+        :minImageExtent, VulkanExtent2D,
+        :maxImageExtent, VulkanExtent2D,
+        :maxImageArrayLayers, :uint32,
+        :supportedTransforms, :uint32,
+        :currentTransform, :uint32,
+        :supportedCompositeAlpha, :uint32,
+        :supportedUsageFlags, :uint32,
+      )
+    end
+
+    class VulkanSurfaceFormatKHR < FFI::Struct
+      layout(
+        :format, :uint32,
+        :colorSpace, :uint32,
+      )
+    end
+
+    class VulkanSwapchainCreateInfoKHR < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :surface, :uint64,
+        :minImageCount, :uint32,
+        :imageFormat, :uint32,
+        :imageColorSpace, :uint32,
+        :imageExtent, VulkanExtent2D,
+        :imageArrayLayers, :uint32,
+        :imageUsage, :uint32,
+        :imageSharingMode, :uint32,
+        :queueFamilyIndexCount, :uint32,
+        :pQueueFamilyIndices, :pointer,
+        :preTransform, :uint32,
+        :compositeAlpha, :uint32,
+        :presentMode, :uint32,
+        :clipped, :uint32,
+        :oldSwapchain, :uint64,
+      )
+    end
+
+    class VulkanPresentInfoKHR < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :waitSemaphoreCount, :uint32,
+        :pWaitSemaphores, :pointer,
+        :swapchainCount, :uint32,
+        :pSwapchains, :pointer,
+        :pImageIndices, :pointer,
+        :pResults, :pointer,
+      )
+    end
+
+    class VulkanComponentMapping < FFI::Struct
+      layout(
+        :r, :uint32,
+        :g, :uint32,
+        :b, :uint32,
+        :a, :uint32,
+      )
+    end
+
+    class VulkanImageSubresourceRange < FFI::Struct
+      layout(
+        :aspectMask, :uint32,
+        :baseMipLevel, :uint32,
+        :levelCount, :uint32,
+        :baseArrayLayer, :uint32,
+        :layerCount, :uint32,
+      )
+    end
+
+    class VulkanImageViewCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :image, :uint64,
+        :viewType, :uint32,
+        :format, :uint32,
+        :components, VulkanComponentMapping,
+        :subresourceRange, VulkanImageSubresourceRange,
+      )
+    end
+
+    class VulkanAttachmentDescription < FFI::Struct
+      layout(
+        :flags, :uint32,
+        :format, :uint32,
+        :samples, :uint32,
+        :loadOp, :uint32,
+        :storeOp, :uint32,
+        :stencilLoadOp, :uint32,
+        :stencilStoreOp, :uint32,
+        :initialLayout, :uint32,
+        :finalLayout, :uint32,
+      )
+    end
+
+    class VulkanAttachmentReference < FFI::Struct
+      layout(
+        :attachment, :uint32,
+        :layout, :uint32,
+      )
+    end
+
+    class VulkanSubpassDescription < FFI::Struct
+      layout(
+        :flags, :uint32,
+        :pipelineBindPoint, :uint32,
+        :inputAttachmentCount, :uint32,
+        :pInputAttachments, :pointer,
+        :colorAttachmentCount, :uint32,
+        :pColorAttachments, :pointer,
+        :pResolveAttachments, :pointer,
+        :pDepthStencilAttachment, :pointer,
+        :preserveAttachmentCount, :uint32,
+        :pPreserveAttachments, :pointer,
+      )
+    end
+
+    class VulkanSubpassDependency < FFI::Struct
+      layout(
+        :srcSubpass, :uint32,
+        :dstSubpass, :uint32,
+        :srcStageMask, :uint32,
+        :dstStageMask, :uint32,
+        :srcAccessMask, :uint32,
+        :dstAccessMask, :uint32,
+        :dependencyFlags, :uint32,
+      )
+    end
+
+    class VulkanRenderPassCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :attachmentCount, :uint32,
+        :pAttachments, :pointer,
+        :subpassCount, :uint32,
+        :pSubpasses, :pointer,
+        :dependencyCount, :uint32,
+        :pDependencies, :pointer,
+      )
+    end
+
+    class VulkanRenderPassBeginInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :renderPass, :uint64,
+        :framebuffer, :uint64,
+        :renderArea, VulkanRect2D,
+        :clearValueCount, :uint32,
+        :pClearValues, :pointer,
+      )
+    end
+
+    class VulkanFramebufferCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :renderPass, :uint64,
+        :attachmentCount, :uint32,
+        :pAttachments, :pointer,
+        :width, :uint32,
+        :height, :uint32,
+        :layers, :uint32,
+      )
+    end
+
+    class VulkanShaderModuleCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :codeSize, :size_t,
+        :pCode, :pointer,
+      )
+    end
+
+    class VulkanPipelineShaderStageCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :stage, :uint32,
+        :module, :uint64,
+        :pName, :pointer,
+        :pSpecializationInfo, :pointer,
+      )
+    end
+
+    class VulkanPipelineVertexInputStateCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :vertexBindingDescriptionCount, :uint32,
+        :pVertexBindingDescriptions, :pointer,
+        :vertexAttributeDescriptionCount, :uint32,
+        :pVertexAttributeDescriptions, :pointer,
+      )
+    end
+
+    class VulkanPipelineInputAssemblyStateCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :topology, :uint32,
+        :primitiveRestartEnable, :uint32,
+      )
+    end
+
+    class VulkanViewport < FFI::Struct
+      layout(
+        :x, :float,
+        :y, :float,
+        :width, :float,
+        :height, :float,
+        :minDepth, :float,
+        :maxDepth, :float,
+      )
+    end
+
+    class VulkanPipelineViewportStateCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :viewportCount, :uint32,
+        :pViewports, :pointer,
+        :scissorCount, :uint32,
+        :pScissors, :pointer,
+      )
+    end
+
+    class VulkanPipelineRasterizationStateCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :depthClampEnable, :uint32,
+        :rasterizerDiscardEnable, :uint32,
+        :polygonMode, :uint32,
+        :cullMode, :uint32,
+        :frontFace, :uint32,
+        :depthBiasEnable, :uint32,
+        :depthBiasConstantFactor, :float,
+        :depthBiasClamp, :float,
+        :depthBiasSlopeFactor, :float,
+        :lineWidth, :float,
+      )
+    end
+
+    class VulkanPipelineMultisampleStateCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :rasterizationSamples, :uint32,
+        :sampleShadingEnable, :uint32,
+        :minSampleShading, :float,
+        :pSampleMask, :pointer,
+        :alphaToCoverageEnable, :uint32,
+        :alphaToOneEnable, :uint32,
+      )
+    end
+
+    class VulkanPipelineColorBlendAttachmentState < FFI::Struct
+      layout(
+        :blendEnable, :uint32,
+        :srcColorBlendFactor, :uint32,
+        :dstColorBlendFactor, :uint32,
+        :colorBlendOp, :uint32,
+        :srcAlphaBlendFactor, :uint32,
+        :dstAlphaBlendFactor, :uint32,
+        :alphaBlendOp, :uint32,
+        :colorWriteMask, :uint32,
+      )
+    end
+
+    class VulkanPipelineColorBlendStateCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :logicOpEnable, :uint32,
+        :logicOp, :uint32,
+        :attachmentCount, :uint32,
+        :pAttachments, :pointer,
+        :blendConstants, [:float, 4],
+      )
+    end
+
+    class VulkanPipelineDynamicStateCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :dynamicStateCount, :uint32,
+        :pDynamicStates, :pointer,
+      )
+    end
+
+    class VulkanPipelineLayoutCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :setLayoutCount, :uint32,
+        :pSetLayouts, :pointer,
+        :pushConstantRangeCount, :uint32,
+        :pPushConstantRanges, :pointer,
+      )
+    end
+
+    class VulkanGraphicsPipelineCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :stageCount, :uint32,
+        :pStages, :pointer,
+        :pVertexInputState, :pointer,
+        :pInputAssemblyState, :pointer,
+        :pTessellationState, :pointer,
+        :pViewportState, :pointer,
+        :pRasterizationState, :pointer,
+        :pMultisampleState, :pointer,
+        :pDepthStencilState, :pointer,
+        :pColorBlendState, :pointer,
+        :pDynamicState, :pointer,
+        :layout, :uint64,
+        :renderPass, :uint64,
+        :subpass, :uint32,
+        :basePipelineHandle, :uint64,
+        :basePipelineIndex, :int32,
+      )
+    end
+
+    class VulkanCommandPoolCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :queueFamilyIndex, :uint32,
+      )
+    end
+
+    class VulkanCommandBufferAllocateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :commandPool, :uint64,
+        :level, :uint32,
+        :commandBufferCount, :uint32,
+      )
+    end
+
+    class VulkanCommandBufferBeginInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :pInheritanceInfo, :pointer,
+      )
+    end
+
+    class VulkanSemaphoreCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+      )
+    end
+
+    class VulkanSemaphoreTypeCreateInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :semaphoreType, :uint32,
+        :initialValue, :uint64,
+      )
+    end
+
+    class VulkanTimelineSemaphoreSubmitInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :waitSemaphoreValueCount, :uint32,
+        :pWaitSemaphoreValues, :pointer,
+        :signalSemaphoreValueCount, :uint32,
+        :pSignalSemaphoreValues, :pointer,
+      )
+    end
+
+    class VulkanSemaphoreWaitInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :flags, :uint32,
+        :semaphoreCount, :uint32,
+        :pSemaphores, :pointer,
+        :pValues, :pointer,
+      )
+    end
+
+    class VulkanSubmitInfo < FFI::Struct
+      layout(
+        :sType, :uint32,
+        :pNext, :pointer,
+        :waitSemaphoreCount, :uint32,
+        :pWaitSemaphores, :pointer,
+        :pWaitDstStageMask, :pointer,
+        :commandBufferCount, :uint32,
+        :pCommandBuffers, :pointer,
+        :signalSemaphoreCount, :uint32,
+        :pSignalSemaphores, :pointer,
+      )
+    end
+
   end
 end

@@ -17,6 +17,44 @@ STRUCT_NAMES = %w[
   VkPhysicalDeviceVulkan12Features
   VkDeviceQueueCreateInfo
   VkDeviceCreateInfo
+  VkExtent2D
+  VkOffset2D
+  VkRect2D
+  VkSurfaceCapabilitiesKHR
+  VkSurfaceFormatKHR
+  VkSwapchainCreateInfoKHR
+  VkPresentInfoKHR
+  VkComponentMapping
+  VkImageSubresourceRange
+  VkImageViewCreateInfo
+  VkAttachmentDescription
+  VkAttachmentReference
+  VkSubpassDescription
+  VkSubpassDependency
+  VkRenderPassCreateInfo
+  VkRenderPassBeginInfo
+  VkFramebufferCreateInfo
+  VkShaderModuleCreateInfo
+  VkPipelineShaderStageCreateInfo
+  VkPipelineVertexInputStateCreateInfo
+  VkPipelineInputAssemblyStateCreateInfo
+  VkViewport
+  VkPipelineViewportStateCreateInfo
+  VkPipelineRasterizationStateCreateInfo
+  VkPipelineMultisampleStateCreateInfo
+  VkPipelineColorBlendAttachmentState
+  VkPipelineColorBlendStateCreateInfo
+  VkPipelineDynamicStateCreateInfo
+  VkPipelineLayoutCreateInfo
+  VkGraphicsPipelineCreateInfo
+  VkCommandPoolCreateInfo
+  VkCommandBufferAllocateInfo
+  VkCommandBufferBeginInfo
+  VkSemaphoreCreateInfo
+  VkSemaphoreTypeCreateInfo
+  VkTimelineSemaphoreSubmitInfo
+  VkSemaphoreWaitInfo
+  VkSubmitInfo
 ].freeze
 
 SCALAR_TYPES = {
@@ -27,7 +65,10 @@ SCALAR_TYPES = {
   "uint64_t" => ":uint64",
   "int64_t" => ":int64",
   "float" => ":float",
-  "double" => ":double"
+  "double" => ":double",
+  "size_t" => ":size_t",
+  "VkDeviceSize" => ":uint64",
+  "VkFlags64" => ":uint64"
 }.freeze
 
 def struct_class_name(struct_name)
@@ -37,6 +78,18 @@ end
 def vulkan_api?(element)
   api = element.attributes["api"]
   api.nil? || api.split(",").include?("vulkan")
+end
+
+def resolve_aliases(values, aliases)
+  aliases.each_key do |name|
+    target = name
+    visited = {}
+    while (next_target = aliases[target]) && !visited[target]
+      visited[target] = true
+      target = next_target
+    end
+    values[name] ||= values[target] if values.key?(target)
+  end
 end
 
 def load_enum_values(document)
@@ -54,12 +107,16 @@ def load_enum_values(document)
       aliases[name] = target
     end
   end
-  aliases.each { |name, target| values[name] ||= values[target] }
+  resolve_aliases(values, aliases)
   values
 end
 
-def load_uint32_vk_types(document)
-  uint32_types = { "VkBool32" => true, "VkStructureType" => true }
+def load_vk_type_mappings(document)
+  mappings = {
+    "VkBool32" => ":uint32",
+    "VkStructureType" => ":uint32"
+  }
+  aliases = {}
   document.elements.each("/registry/types/type") do |type_el|
     next unless vulkan_api?(type_el)
 
@@ -67,11 +124,31 @@ def load_uint32_vk_types(document)
     name = type_el.attributes["name"] || type_el.elements["name"]&.text
     next unless name
 
-    if category == "enum" || (category == "bitmask" && type_el.elements["type"]&.text == "VkFlags")
-      uint32_types[name] = true
+    if (target = type_el.attributes["alias"])
+      aliases[name] = target if %w[enum bitmask handle].include?(category)
+      next
+    end
+
+    underlying = type_el.elements["type"]&.text
+    case category
+    when "enum"
+      mappings[name] = ":uint32"
+    when "bitmask"
+      if underlying == "VkFlags"
+        mappings[name] = ":uint32"
+      elsif underlying == "VkFlags64"
+        mappings[name] = ":uint64"
+      end
+    when "handle"
+      if underlying == "VK_DEFINE_HANDLE"
+        mappings[name] = ":pointer"
+      elsif underlying == "VK_DEFINE_NON_DISPATCHABLE_HANDLE"
+        mappings[name] = ":uint64"
+      end
     end
   end
-  uint32_types
+  resolve_aliases(mappings, aliases)
+  mappings
 end
 
 def resolve_array_length(member, declaration, enum_values, struct_name, field_name)
@@ -89,7 +166,9 @@ def resolve_array_length(member, declaration, enum_values, struct_name, field_na
     end
   end
 
-  return Regexp.last_match(1).to_i if suffix.match?(/\A\[(\d+)\]\z/)
+  if (match = suffix.match(/\A\[(\d+)\]\z/))
+    return match[1].to_i
+  end
 
   abort "unsupported array field in #{struct_name}.#{field_name}: #{suffix}"
 end
@@ -132,7 +211,7 @@ def run_cli(argv = ARGV)
 
   document = REXML::Document.new(File.read(options[:input]))
   enum_values = load_enum_values(document)
-  uint32_vk_types = load_uint32_vk_types(document)
+  vk_type_mappings = load_vk_type_mappings(document)
 
   struct_set = STRUCT_NAMES.to_h { |name| [name, true] }
   struct_elements = {}
@@ -165,8 +244,8 @@ def run_cli(argv = ARGV)
                    struct_class_name(declared_type)
                  elsif SCALAR_TYPES.key?(declared_type)
                    SCALAR_TYPES.fetch(declared_type)
-                 elsif uint32_vk_types[declared_type]
-                   ":uint32"
+                 elsif vk_type_mappings.key?(declared_type)
+                   vk_type_mappings.fetch(declared_type)
                  else
                    abort "unsupported ABI field in #{struct_name}.#{name} (#{declared_type})"
                  end

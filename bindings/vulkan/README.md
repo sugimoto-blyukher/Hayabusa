@@ -16,10 +16,10 @@ ruby bindings/vulkan/generate_ffi.rb --input "$VULKAN_HEADERS/registry/vk.xml"
 
 For Debian's packaged layout, `--input "$VULKAN_HEADERS/share/vulkan/registry/vk.xml"` selects the same upstream registry file.
 
-The focused 64-bit layout check verifies all generated Vulkan 1.2 FFI struct layouts (`VkApplicationInfo`, `VkInstanceCreateInfo`, `VkExtensionProperties`, `VkPhysicalDeviceFeatures`, `VkPhysicalDeviceFeatures2`, `VkPhysicalDeviceVulkan12Features`, `VkDeviceQueueCreateInfo`, `VkDeviceCreateInfo`). When `VULKAN_HEADERS` is set, it compiles `tools/vulkan_abi_probe.c` (using `CC`, defaulting to `cc`) against the headers and cross-checks C `sizeof` / `offsetof` against the Ruby FFI layouts and opaque property-buffer offsets (`VkPhysicalDeviceProperties`, `VkQueueFamilyProperties`):
+The focused 64-bit layout check verifies all 46 generated Vulkan 1.2 FFI struct layouts defined in `STRUCT_NAMES` in `bindings/vulkan/generate_ffi.rb` (instance/device creation, surface/swapchain, image views, render pass/framebuffer, shader/graphics pipeline, and command/timeline-semaphore submission). When `VULKAN_HEADERS` is set, it compiles `tools/vulkan_abi_probe.c` (using `CC`, defaulting to `cc`) against the headers and cross-checks C `sizeof` / `offsetof` against the Ruby FFI layouts, handle/union sizes (`VkSurfaceKHR`, `VkSwapchainKHR`, `VkSemaphore`, `VkImage`, `VkClearValue`), and opaque property-buffer offsets (`VkPhysicalDeviceProperties`, `VkQueueFamilyProperties`):
 
 ```sh
 VULKAN_HEADERS=/usr ruby tools/check_vulkan_abi.rb
 ```
 
-The runtime passes Vulkan results as signed 32-bit values. Surface handles use 64-bit integers on the supported x86-64 targets.
+The runtime passes Vulkan results as signed 32-bit values. Dispatchable handles (`VK_DEFINE_HANDLE`) map to `:pointer`, while non-dispatchable handles (`VK_DEFINE_NON_DISPATCHABLE_HANDLE`) use 64-bit integers (`:uint64`) on the supported x86-64 targets.
