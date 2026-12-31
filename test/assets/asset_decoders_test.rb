@@ -268,6 +268,12 @@ class AssetDecodersTest < Minitest::Test
     assert_raises(Hayabusa::Assets::DecodeError) do
       Hayabusa::Assets::WavDecoder.decode_bytes(truncated_riff)
     end
+
+    # The PCM is complete, but the declared RIFF container extends beyond EOF.
+    truncated_riff[4, 4] = [valid_wav.bytesize].pack("V")
+    assert_raises(Hayabusa::Assets::DecodeError) do
+      Hayabusa::Assets::WavDecoder.decode_bytes(truncated_riff)
+    end
   end
 
   def test_gltf_rejects_invalid_accessor_indices_and_unsupported_features

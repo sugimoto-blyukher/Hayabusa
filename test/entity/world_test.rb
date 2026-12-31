@@ -143,6 +143,7 @@ class EntityWorldTest < Minitest::Test
     world.query(C::TransformComponent) do |id, _t|
       created = world.create_entity(name: "child", parent: id)
       world.add_component(created, C::TransformComponent.new)
+      world.flush_commands!
       # Reserved ID must not become visible until the safe-point flush.
       refute world.alive?(created)
       assert_equal [], world.children_of(parent)
@@ -154,6 +155,43 @@ class EntityWorldTest < Minitest::Test
     assert_equal [created], world.children_of(parent)
     assert world.has_component?(created, C::TransformComponent)
     assert_equal 2, world.entity_count
+  end
+
+  def test_persistent_id_is_stable_across_deferred_creation_and_destruction
+    world = World.new
+    key = +"player"
+    id = nil
+    world.register_system do |w, _dt|
+      id = w.create_entity(persistent_id: key)
+      key << "2"
+    end
+    world.run_systems(0)
+    assert_equal id, world.find_by_persistent_id("player")
+    assert_equal "player", world.persistent_id(id)
+    world.destroy_entity(id)
+    assert_nil world.find_by_persistent_id("player")
+  end
+
+  def test_destroy_before_deferred_creation_is_applied
+    world = World.new
+    world.register_system do |w, _dt|
+      assert w.destroy_entity(w.create_entity)
+    end
+    world.run_systems(0)
+    assert_empty world.entity_ids
+  end
+
+  def test_failed_deferred_creation_releases_the_reserved_slot
+    world = World.new
+    rejected = nil
+    world.register_system do |w, _dt|
+      w.create_entity(persistent_id: "player")
+      rejected = w.create_entity(persistent_id: "player")
+    end
+    assert_raises(ArgumentError) { world.run_systems(0) }
+    next_id = world.create_entity
+    assert_equal rejected.index, next_id.index
+    refute world.alive?(rejected)
   end
 
   def test_flush_commands_continues_after_cycle_error

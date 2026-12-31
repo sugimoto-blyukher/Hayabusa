@@ -88,6 +88,7 @@ module Hayabusa
         if persistent_id
           raise ArgumentError, "persistent_id must be a non-empty String" if !persistent_id.is_a?(String) || persistent_id.empty?
           raise ArgumentError, "duplicate persistent_id: #{persistent_id}" if @persistent_index.key?(persistent_id)
+          persistent_id = persistent_id.dup.freeze unless persistent_id.frozen?
         end
         if parent && !alive?(parent)
           raise ArgumentError, "parent entity is not alive: #{parent}"
@@ -104,12 +105,14 @@ module Hayabusa
       end
 
       def destroy_entity(id)
-        return false unless alive?(id)
-
         if @iterating > 0
+          return false unless alive?(id) || @command_queue.any? { |cmd| cmd[0] == :create_entity && cmd[1] == id }
+
           @command_queue << [:destroy_entity, id]
           return true
         end
+
+        return false unless alive?(id)
 
         destroy_entity_immediate(id)
         true
@@ -318,7 +321,7 @@ module Hayabusa
       end
 
       def flush_commands!
-        return if @command_queue.empty?
+        return if @iterating.positive? || @command_queue.empty?
 
         # Swap queue so commands remain ordered and re-entrant flushes stay clean.
         commands = @command_queue
@@ -373,6 +376,9 @@ module Hayabusa
       def activate_entity(id, name: nil, persistent_id: nil, parent: nil)
         index = id.index
         if persistent_id && @persistent_index.key?(persistent_id)
+          # A queued creation may conflict with an earlier creation in the same batch.
+          @generations[index] += 1
+          @free_indices << index
           raise ArgumentError, "duplicate persistent_id: #{persistent_id}"
         end
 

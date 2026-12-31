@@ -27,8 +27,8 @@ module Hayabusa
         end
 
         riff_size = data.byteslice(4, 4).unpack1("V")
-        container_end = [riff_size + 8, data.bytesize].min
-        if container_end < 12
+        container_end = riff_size + 8
+        if container_end < 12 || container_end > data.bytesize
           raise DecodeError, "Invalid RIFF chunk size"
         end
 
