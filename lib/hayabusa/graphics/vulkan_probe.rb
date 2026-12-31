@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "ffi"
+require_relative "../../../bindings/vulkan/generated_structs"
 
 module Hayabusa
   module Graphics
@@ -20,28 +21,8 @@ module Hayabusa
       VK_MAX_PHYSICAL_DEVICE_NAME_SIZE = 256
       VK_PHYSICAL_DEVICE_PROPERTIES_SIZE = 824
       VK_QUEUE_FAMILY_PROPERTIES_SIZE = 24
+      VK_VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
       VK_QUEUE_GRAPHICS_BIT = 0x1
-
-      class ApplicationInfo < FFI::Struct
-        layout :s_type, :uint32,
-               :next, :pointer,
-               :application_name, :pointer,
-               :application_version, :uint32,
-               :engine_name, :pointer,
-               :engine_version, :uint32,
-               :api_version, :uint32
-      end
-
-      class InstanceCreateInfo < FFI::Struct
-        layout :s_type, :uint32,
-               :next, :pointer,
-               :flags, :uint32,
-               :application_info, :pointer,
-               :layer_count, :uint32,
-               :layer_names, :pointer,
-               :extension_count, :uint32,
-               :extension_names, :pointer
-      end
 
       def self.run(window, validation: false)
         new(window, validation: validation).run
@@ -56,10 +37,6 @@ module Hayabusa
       end
 
       def run
-        if @validation
-          raise VulkanError, "Vulkan validation layer support is not implemented in the P0 probe"
-        end
-
         version_pointer = FFI::MemoryPointer.new(:uint32)
         enumerate_version = instance_function("vkEnumerateInstanceVersion", [:pointer])
         check("vkEnumerateInstanceVersion", enumerate_version.call(version_pointer))
@@ -75,7 +52,7 @@ module Hayabusa
           loader_version: format_version(loader_version),
           instance_version: format_version(VK_API_VERSION_1_2),
           physical_devices: devices,
-          validation_enabled: false
+          validation_enabled: @validation
         }
       ensure
         if instance
@@ -92,31 +69,42 @@ module Hayabusa
       def create_instance
         extensions = @window.vulkan_instance_extensions
         raise VulkanError, "SDL returned no Vulkan instance extensions" if extensions.empty?
+        layers = @validation ? [FFI::MemoryPointer.from_string(VK_VALIDATION_LAYER)] : []
 
         names = FFI::MemoryPointer.new(:pointer, extensions.length)
         extension_names = extensions.map { |name| FFI::MemoryPointer.from_string(name) }
         extension_names.each_with_index do |name, index|
           names.put_pointer(index * FFI::Pointer.size, name)
         end
+        layer_name_array = FFI::MemoryPointer.new(:pointer, layers.length) unless layers.empty?
+        layers.each_with_index do |name, index|
+          layer_name_array.put_pointer(index * FFI::Pointer.size, name)
+        end
 
         app_name = FFI::MemoryPointer.from_string("Hayabusa")
-        application_info = ApplicationInfo.new
-        application_info[:s_type] = VK_STRUCTURE_TYPE_APPLICATION_INFO
-        application_info[:application_name] = app_name
-        application_info[:application_version] = 1
-        application_info[:engine_name] = app_name
-        application_info[:engine_version] = 1
-        application_info[:api_version] = VK_API_VERSION_1_2
+        application_info = VulkanApplicationInfo.new
+        application_info[:sType] = VK_STRUCTURE_TYPE_APPLICATION_INFO
+        application_info[:pApplicationName] = app_name
+        application_info[:applicationVersion] = 1
+        application_info[:pEngineName] = app_name
+        application_info[:engineVersion] = 1
+        application_info[:apiVersion] = VK_API_VERSION_1_2
 
-        create_info = InstanceCreateInfo.new
-        create_info[:s_type] = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO
-        create_info[:application_info] = application_info
-        create_info[:extension_count] = extensions.length
-        create_info[:extension_names] = names
+        create_info = VulkanInstanceCreateInfo.new
+        create_info[:sType] = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO
+        create_info[:pApplicationInfo] = application_info
+        create_info[:enabledLayerCount] = layers.length
+        create_info[:ppEnabledLayerNames] = layer_name_array if layer_name_array
+        create_info[:enabledExtensionCount] = extensions.length
+        create_info[:ppEnabledExtensionNames] = names
 
         output = FFI::MemoryPointer.new(:pointer)
         create = function("vkCreateInstance", [:pointer, :pointer, :pointer], :int32)
-        check("vkCreateInstance", create.call(create_info, FFI::Pointer::NULL, output))
+        result = create.call(create_info, FFI::Pointer::NULL, output)
+        if @validation && result == -6
+          raise VulkanError, "vkCreateInstance failed because #{VK_VALIDATION_LAYER} is unavailable"
+        end
+        check("vkCreateInstance", result)
         output.read_pointer
       end
 
@@ -164,18 +152,23 @@ module Hayabusa
         total = count.read_uint32
         bytes = FFI::MemoryPointer.new(:char, VK_QUEUE_FAMILY_PROPERTIES_SIZE * total)
         enumerate.call(device, count, bytes)
-        support = function("vkGetPhysicalDeviceSurfaceSupportKHR", [:pointer, :uint32, :uint64, :pointer], :int32, @instance)
+        raise VulkanError, "vkGetPhysicalDeviceQueueFamilyProperties returned an inconsistent count" if count.read_uint32 > total
+        support = function("vkGetPhysicalDeviceSurfaceSupportKHR", [:pointer, :uint32, :pointer, :pointer], :int32, @instance)
 
         graphics = nil
         present = nil
         graphics_candidates = []
         present_candidates = []
-        total.times do |index|
+        available = [count.read_uint32, bytes.size / VK_QUEUE_FAMILY_PROPERTIES_SIZE].min
+        available.times do |index|
           offset = index * VK_QUEUE_FAMILY_PROPERTIES_SIZE
           flags = bytes.get_uint32(offset)
+          queue_count = bytes.get_uint32(offset + 4)
+          next if queue_count.zero?
+
           graphics_candidates << index if flags & VK_QUEUE_GRAPHICS_BIT != 0
           supported = FFI::MemoryPointer.new(:uint32)
-          check("vkGetPhysicalDeviceSurfaceSupportKHR", support.call(device, index, surface, supported))
+          check("vkGetPhysicalDeviceSurfaceSupportKHR", support.call(device, index, FFI::Pointer.new(surface), supported))
           present_candidates << index if supported.read_uint32 != 0
         end
         common = graphics_candidates.find { |index| present_candidates.include?(index) }
