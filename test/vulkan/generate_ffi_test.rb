@@ -119,7 +119,7 @@ class GenerateFfiTest < Minitest::Test
     Dir.mktmpdir("hayabusa-generate-ffi-invalid-") do |tmpdir|
       input = File.join(tmpdir, "vk.xml")
       output = File.join(tmpdir, "generated_structs.rb")
-      File.write(input, vk_xml)
+      File.binwrite(input, vk_xml)
 
       _stdout, stderr, status = Open3.capture3(RbConfig.ruby, generator, "--input", input, "--output", output)
       refute status.success?, "expected generate_ffi.rb to fail on unsupported member type"
@@ -136,7 +136,7 @@ class GenerateFfiTest < Minitest::Test
     Dir.mktmpdir("hayabusa-generate-ffi-inline-") do |tmpdir|
       input = File.join(tmpdir, "vk.xml")
       output = File.join(tmpdir, "generated_structs.rb")
-      File.write(input, vk_xml)
+      File.binwrite(input, vk_xml)
 
       _stdout, stderr, status = Open3.capture3(RbConfig.ruby, generator, "--input", input, "--output", output)
       assert status.success?, "generate_ffi.rb failed: #{stderr}"
