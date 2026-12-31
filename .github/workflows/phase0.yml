@@ -14,12 +14,14 @@ jobs:
       - name: Install probe dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends gcc libc6-dev libsdl3-0 libvulkan-dev mesa-vulkan-drivers ruby ruby-ffi ruby-minitest ruby-rexml vulkan-validationlayers xauth xvfb
-      - name: Check Ruby syntax, Vulkan ABI, DXRuby matrix, and tests
+          apt-get install -y --no-install-recommends gcc libc6-dev libsdl3-0 libsdl3-dev libvulkan-dev mesa-vulkan-drivers ruby ruby-ffi ruby-minitest ruby-rexml vulkan-validationlayers xauth xvfb
+      - name: Check Ruby syntax, SDL3/Vulkan ABI, DXRuby matrix, and tests
         env:
+          SDL3_HEADERS: /usr
           VULKAN_HEADERS: /usr
         run: |
           find bindings examples lib test tools -name '*.rb' -print0 | xargs -0 -n 1 ruby -c
+          ruby tools/check_sdl3_abi.rb
           ruby tools/check_vulkan_abi.rb
           ruby tools/dxruby/reconcile_matrix.rb
           ruby tools/run_tests.rb
@@ -29,7 +31,18 @@ jobs:
           VK_DRIVER_FILES: /usr/share/vulkan/icd.d/lvp_icd.json
         run: |
           xvfb-run -a ruby examples/phase0_probe.rb
-          xvfb-run -a ruby examples/phase0_probe.rb --validation
+          set +e
+          output=$(xvfb-run -a ruby examples/phase0_probe.rb --validation 2>&1)
+          status=$?
+          set -e
+          printf '%s\n' "$output"
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+          if printf '%s\n' "$output" | grep -Eq 'Validation Error|VUID-'; then
+            echo "Vulkan validation reported errors" >&2
+            exit 1
+          fi
   windows:
     runs-on: windows-2022
     steps:
@@ -44,6 +57,10 @@ jobs:
           $zip = Join-Path $env:RUNNER_TEMP 'SDL3.zip'
           $sdl = Join-Path $env:RUNNER_TEMP 'SDL3'
           Invoke-WebRequest -Uri 'https://github.com/libsdl-org/SDL/releases/download/release-3.2.10/SDL3-3.2.10-win32-x64.zip' -OutFile $zip
+          $actualHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne '197bb53ce30428c35c84058a3e64215458e9025b5f29cd93c110c2b41f2cfa03') {
+            throw "Unexpected SDL3-3.2.10-win32-x64.zip SHA-256: $actualHash"
+          }
           Expand-Archive -Path $zip -DestinationPath $sdl
           $dll = Get-ChildItem -Path $sdl -Recurse -Filter SDL3.dll | Select-Object -First 1
           if (-not $dll) { throw 'SDL3.dll was not found in the archive' }
@@ -56,8 +73,13 @@ jobs:
           Invoke-WebRequest -Uri 'https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.309.zip' -OutFile $zip
           Expand-Archive -Path $zip -DestinationPath $extract -Force
           $headers = Get-ChildItem -Path $extract -Directory | Select-Object -First 1
-          if (-not $headers -or -not (Test-Path (Join-Path $headers.FullName 'include/vulkan/vulkan.h')) -or -not (Test-Path (Join-Path $headers.FullName 'registry/vk.xml'))) {
+          $vkXml = if ($headers) { Join-Path $headers.FullName 'registry/vk.xml' } else { $null }
+          if (-not $headers -or -not (Test-Path (Join-Path $headers.FullName 'include/vulkan/vulkan.h')) -or -not (Test-Path $vkXml)) {
             throw 'Vulkan-Headers include/vulkan/vulkan.h or registry/vk.xml was not found in the archive'
+          }
+          $vkXmlHash = (Get-FileHash $vkXml -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($vkXmlHash -ne '1adbeb17c00be04771aac41bbb33850ff83c3503b42dcb2a25a96b4fd79c7e07') {
+            throw "Unexpected Vulkan-Headers v1.4.309 registry/vk.xml SHA-256: $vkXmlHash"
           }
           "VULKAN_HEADERS=$($headers.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
       - name: Check x64 Ruby, SDL3 FFI, Vulkan ABI, DXRuby matrix, and tests
@@ -67,7 +89,9 @@ jobs:
             ruby -c $_.FullName
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          bundle exec ruby -Ilib -rhayabusa/platform/sdl_vulkan_window -rhayabusa/graphics/vulkan_probe -e 'abort unless FFI::Pointer.size == 8'
+          bundle exec ruby -Ilib -r./bindings/sdl3/sdl3 -rhayabusa/platform/sdl_vulkan_window -rhayabusa/graphics/vulkan_probe -e 'abort unless FFI::Pointer.size == 8'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          bundle exec ruby tools/check_sdl3_abi.rb
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $gcc = Get-Command gcc -ErrorAction SilentlyContinue
           if ($gcc) {
