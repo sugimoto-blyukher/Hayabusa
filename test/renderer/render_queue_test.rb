@@ -253,4 +253,29 @@ class RendererRenderQueueTest < Minitest::Test
     assert_in_delta 3.0, first_verts[0], 1e-5
     assert_in_delta 2.0, first_verts[1], 1e-5
   end
+
+  def test_render_queue_2d_primitive_validation
+    queue = Hayabusa::Renderer::RenderQueue.new
+    valid_color = [1.0, 1.0, 1.0, 1.0]
+
+    assert_raises(ArgumentError) do
+      queue.submit_quad(0, 0, 1, 0, 1, 1, 0, 1, color: valid_color, blend_mode: :invalid)
+    end
+    assert_raises(ArgumentError) do
+      queue.submit_rect(0, 0, 1, 1, color: [1.0, 0.0, 0.0])
+    end
+    assert_raises(ArgumentError) do
+      queue.submit_line(0, 0, 0, 0, color: valid_color, blend_mode: :invalid)
+    end
+    assert_raises(ArgumentError) do
+      queue.submit_circle(0, 0, 0.0, color: valid_color)
+    end
+    assert_raises(ArgumentError) do
+      queue.submit_circle(0, 0, -2.0, color: valid_color)
+    end
+    assert_raises(ArgumentError) do
+      queue.submit_circle(0, 0, 1.0, color: [1.0, 0.0, 0.0])
+    end
+    assert queue.empty?
+  end
 end

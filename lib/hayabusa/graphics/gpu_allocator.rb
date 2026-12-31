@@ -24,17 +24,23 @@ module Hayabusa
       NON_COHERENT_ATOM_SIZE_OFFSET = 792
 
       class Block
-        attr_reader :memory, :size, :memory_type_index, :property_flags, :resource_kind, :free_ranges
-        attr_accessor :mapped_ptr
+        attr_reader :memory, :size, :memory_type_index, :property_flags, :resource_kind, :free_ranges, :dedicated
+        attr_accessor :mapped_ptr, :allocation_count
 
-        def initialize(memory:, size:, memory_type_index:, property_flags:, resource_kind:, mapped_ptr:)
+        def initialize(memory:, size:, memory_type_index:, property_flags:, resource_kind:, mapped_ptr:, dedicated: false)
           @memory = memory
           @size = size
           @memory_type_index = memory_type_index
           @property_flags = property_flags
           @resource_kind = resource_kind
           @mapped_ptr = mapped_ptr
+          @dedicated = !!dedicated
           @free_ranges = [[0, size]]
+          @allocation_count = 0
+        end
+
+        def dedicated?
+          @dedicated
         end
 
         def host_visible?
@@ -161,14 +167,21 @@ module Hayabusa
         effective_alignment = non_coherent_host ? alignment.lcm(@non_coherent_atom_size) : alignment
         reserved_size = non_coherent_host ? align_up(size, @non_coherent_atom_size) : size
 
-        @blocks.each do |block|
-          next unless block.memory_type_index == type_index && block.resource_kind == resource_kind
+        # Allocations exceeding block_size use dedicated blocks released immediately on free
+        # so small suballocations never pin oversized memory.
+        dedicated = reserved_size > @block_size
+        unless dedicated
+          @blocks.each do |block|
+            next if block.dedicated?
+            next unless block.memory_type_index == type_index && block.resource_kind == resource_kind
 
-          offset = carve_free_range(block, reserved_size, effective_alignment)
-          return register_allocation(block, offset, size, reserved_size) if offset
+            offset = carve_free_range(block, reserved_size, effective_alignment)
+            return register_allocation(block, offset, size, reserved_size) if offset
+          end
         end
 
-        new_block = allocate_block(type_index, property_flags, resource_kind, [@block_size, reserved_size].max)
+        block_bytes = dedicated ? reserved_size : @block_size
+        new_block = allocate_block(type_index, property_flags, resource_kind, block_bytes, dedicated: dedicated)
         offset = carve_free_range(new_block, reserved_size, effective_alignment)
         raise VulkanError, "failed to suballocate from newly created memory block" unless offset
 
@@ -190,9 +203,16 @@ module Hayabusa
         end
 
         insert_and_coalesce(block.free_ranges, allocation.offset, allocation.reserved_size)
+        block.allocation_count -= 1
         @used_bytes -= allocation.reserved_size
         @allocation_count -= 1
         allocation.mark_freed!
+
+        if block.dedicated? && block.allocation_count.zero?
+          @blocks.delete(block)
+          first_error = release_blocks([block])
+          raise first_error if first_error && $!.nil?
+        end
       end
 
       def flush(allocation, offset: 0, size: nil)
@@ -215,16 +235,31 @@ module Hayabusa
       def close
         return if @closed
 
+        first_error = release_blocks(@blocks)
+
+        @blocks.clear
+        @used_bytes = 0
+        @allocation_count = 0
+        @closed = true
+
+        raise first_error if first_error && $!.nil?
+      end
+
+      private
+
+      def release_blocks(blocks)
         first_error = nil
         device_alive = device_alive?
         unmap_fn = nil
         free_fn = nil
 
-        if device_alive && !@blocks.empty?
-          begin
-            unmap_fn = @context.device_fn("vkUnmapMemory", [:pointer, :uint64], :void)
-          rescue StandardError => error
-            first_error ||= error
+        if device_alive && !blocks.empty?
+          if blocks.any?(&:mapped_ptr)
+            begin
+              unmap_fn = @context.device_fn("vkUnmapMemory", [:pointer, :uint64], :void)
+            rescue StandardError => error
+              first_error ||= error
+            end
           end
           begin
             free_fn = @context.device_fn("vkFreeMemory", [:pointer, :uint64, :pointer], :void)
@@ -233,7 +268,7 @@ module Hayabusa
           end
         end
 
-        @blocks.reverse_each do |block|
+        blocks.reverse_each do |block|
           if device_alive && block.mapped_ptr && unmap_fn
             begin
               unmap_fn.call(@device, block.memory)
@@ -252,15 +287,8 @@ module Hayabusa
           end
         end
 
-        @blocks.clear
-        @used_bytes = 0
-        @allocation_count = 0
-        @closed = true
-
-        raise first_error if first_error && $!.nil?
+        first_error
       end
-
-      private
 
       def device_alive?
         !@context.closed? && @device && !@device.null?
@@ -310,7 +338,7 @@ module Hayabusa
         props
       end
 
-      def allocate_block(type_index, property_flags, resource_kind, size)
+      def allocate_block(type_index, property_flags, resource_kind, size, dedicated: false)
         alloc_info = VulkanMemoryAllocateInfo.new
         alloc_info[:sType] = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO
         alloc_info[:pNext] = FFI::Pointer::NULL
@@ -344,7 +372,8 @@ module Hayabusa
           memory_type_index: type_index,
           property_flags: property_flags,
           resource_kind: resource_kind,
-          mapped_ptr: mapped_ptr
+          mapped_ptr: mapped_ptr,
+          dedicated: dedicated
         )
       end
 
@@ -405,6 +434,7 @@ module Hayabusa
       end
 
       def register_allocation(block, offset, size, reserved_size)
+        block.allocation_count += 1
         @used_bytes += reserved_size
         @allocation_count += 1
         Allocation.new(block: block, offset: offset, size: size, reserved_size: reserved_size)

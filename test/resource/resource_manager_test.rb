@@ -432,6 +432,52 @@ class ResourceManagerTest < Minitest::Test
     assert_equal :destroyed, s2.state
   end
 
+  def test_commit_sync_realized_checks_existing_entry_before_eviction
+    released = []
+    gate = Queue.new
+    async_handle = nil
+    manager = nil
+    loader = StubLoader.new(
+      gpu_bytes: 50,
+      on_decode: ->(src, _opt) {
+        gate.pop if src == :c && Thread.current != Thread.main
+        src
+      },
+      on_realize: ->(decoded, _ctx) {
+        if decoded == :c && async_handle.nil?
+          # Simulate another load entering :loading after the initial cache miss.
+          async_handle = manager.load_async(:c, media_type: :texture)
+        end
+        decoded
+      },
+      on_release: ->(res) { released << res }
+    )
+    manager = Hayabusa::Resource::ResourceManager.new(gpu_budget_bytes: 100, worker_threads: 1)
+    manager.register_loader(loader)
+
+    begin
+      a = manager.load(:a, media_type: :texture)
+      b = manager.load(:b, media_type: :texture)
+      a.dispose
+      b.dispose
+
+      assert_raises(Hayabusa::Resource::ResourceError) do
+        manager.load(:c, media_type: :texture)
+      end
+
+      # Existing unreferenced entries :a and :b must not be evicted on loading conflict.
+      assert_equal [:c], released
+      assert_equal 2, manager.stats[:cached]
+      assert_equal 100, manager.stats[:gpu_bytes]
+
+      manager.cancel_async(async_handle) if async_handle
+    ensure
+      gate << :done
+      wait_and_drain(manager, expected: 1) if async_handle
+      manager.shutdown
+    end
+  end
+
   private
 
   def wait_and_drain(manager, expected:, timeout: 2.0)

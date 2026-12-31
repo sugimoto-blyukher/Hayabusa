@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../math"
+require_relative "material"
 
 module Hayabusa
   module Renderer
@@ -54,7 +55,7 @@ module Hayabusa
       # Sorted to minimize state switches while preserving submission order on ties.
       def opaque_3d_commands
         @opaque_3d.sort_by do |cmd|
-          [cmd.material.shading, cmd.material.texture.object_id, cmd.material.sampler_key.to_s, cmd.mesh.object_id, cmd.seq]
+          [cmd.material.shading, cmd.material.texture.object_id, cmd.material.sampler_key.hash, cmd.mesh.object_id, cmd.seq]
         end
       end
 
@@ -116,6 +117,7 @@ module Hayabusa
       end
 
       def submit_line(x1, y1, x2, y2, color:, thickness: 1.0, z: 0.0, blend_mode: :alpha)
+        validate_2d_style!(color, blend_mode)
         dx = x2.to_f - x1.to_f
         dy = y2.to_f - y1.to_f
         len = ::Math.sqrt(dx * dx + dy * dy)
@@ -138,12 +140,14 @@ module Hayabusa
       end
 
       def submit_circle(cx, cy, radius, color:, segments: 24, z: 0.0, blend_mode: :alpha)
+        validate_2d_style!(color, blend_mode)
+        r = radius.to_f
+        raise ArgumentError, "radius must be > 0" unless r > 0.0
         seg = segments.to_i
         raise ArgumentError, "segments must be >= 3" if seg < 3
 
         cxf = cx.to_f
         cyf = cy.to_f
-        r = radius.to_f
         cr = color[0].to_f
         cg = color[1].to_f
         cb = color[2].to_f
@@ -246,7 +250,17 @@ module Hayabusa
         raise ArgumentError, "transform must be a Matrix4 or respond to #to_mat4"
       end
 
+      def validate_2d_style!(color, blend_mode)
+        unless Material::VALID_BLEND_MODES.include?(blend_mode)
+          raise ArgumentError, "invalid blend_mode: #{blend_mode.inspect}"
+        end
+        unless color.is_a?(Array) && color.length == 4
+          raise ArgumentError, "color must be a 4-element Array [r, g, b, a]"
+        end
+      end
+
       def enqueue_quad(positions, texture:, uv:, color:, z:, blend_mode:, sampler_key:)
+        validate_2d_style!(color, blend_mode)
         u0 = uv[0].to_f
         v0 = uv[1].to_f
         u1 = uv[2].to_f

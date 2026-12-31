@@ -59,12 +59,34 @@ module Hayabusa
       VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT = 0x100
       VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT = 0x200
       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT = 0x400
+      VK_PIPELINE_STAGE_TRANSFER_BIT = 0x1000
       VK_ACCESS_SHADER_READ_BIT = 0x20
       VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT = 0x100
       VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT = 0x400
+      VK_ACCESS_TRANSFER_READ_BIT = 0x800
+
+      Attachments = Struct.new(
+        :width,
+        :height,
+        :color_image,
+        :color_allocation,
+        :color_image_view,
+        :depth_image,
+        :depth_allocation,
+        :depth_image_view,
+        :framebuffer,
+        keyword_init: true
+      )
+
+      @render_pass_id_mutex = Mutex.new
+      @next_render_pass_id = 0
+
+      def self.next_render_pass_id
+        @render_pass_id_mutex.synchronize { @next_render_pass_id += 1 }
+      end
 
       attr_reader :width, :height, :color_image, :color_image_view, :depth_image_view,
-        :render_pass, :framebuffer, :color_format, :depth_format
+        :render_pass, :render_pass_id, :framebuffer, :color_format, :depth_format
 
       def self.choose_depth_format(context, candidates: DEPTH_FORMAT_CANDIDATES)
         fn = context.instance_fn("vkGetPhysicalDeviceFormatProperties", [:pointer, :uint32, :pointer], :void)
@@ -97,13 +119,15 @@ module Hayabusa
         @depth_allocation = nil
         @depth_image_view = 0
         @render_pass = 0
+        @render_pass_id = 0
         @framebuffer = 0
         @closed = false
 
         begin
           @depth_format = self.class.choose_depth_format(@context) if @with_depth
           @render_pass = create_render_pass
-          build_attachments(width, height)
+          @render_pass_id = self.class.next_render_pass_id
+          assign_attachments(build_attachments(width, height))
         rescue StandardError
           close
           raise
@@ -129,8 +153,11 @@ module Hayabusa
         validate_dimensions!(new_width, new_height)
         return extent if new_width == @width && new_height == @height
 
-        destroy_attachments
-        build_attachments(new_width, new_height)
+        # Build replacements before releasing old attachments so failures keep the target valid.
+        new_attachments = build_attachments(new_width, new_height)
+        old_attachments = current_attachments
+        assign_attachments(new_attachments)
+        destroy_attachments(old_attachments)
         extent
       end
 
@@ -140,7 +167,9 @@ module Hayabusa
         first_error = nil
         begin
           begin
-            destroy_attachments
+            old_attachments = current_attachments
+            assign_attachments(nil)
+            destroy_attachments(old_attachments)
           rescue StandardError => error
             first_error ||= error
           end
@@ -154,6 +183,7 @@ module Hayabusa
             end
           end
           @render_pass = 0
+          @render_pass_id = 0
         ensure
           @closed = true
         end
@@ -173,30 +203,94 @@ module Hayabusa
         end
       end
 
+      def current_attachments
+        Attachments.new(
+          width: @width,
+          height: @height,
+          color_image: @color_image,
+          color_allocation: @color_allocation,
+          color_image_view: @color_image_view,
+          depth_image: @depth_image,
+          depth_allocation: @depth_allocation,
+          depth_image_view: @depth_image_view,
+          framebuffer: @framebuffer
+        )
+      end
+
+      def assign_attachments(attachments)
+        if attachments
+          @width = attachments.width
+          @height = attachments.height
+          @color_image = attachments.color_image
+          @color_allocation = attachments.color_allocation
+          @color_image_view = attachments.color_image_view
+          @depth_image = attachments.depth_image
+          @depth_allocation = attachments.depth_allocation
+          @depth_image_view = attachments.depth_image_view
+          @framebuffer = attachments.framebuffer
+        else
+          @width = 0
+          @height = 0
+          @color_image = 0
+          @color_allocation = nil
+          @color_image_view = 0
+          @depth_image = 0
+          @depth_allocation = nil
+          @depth_image_view = 0
+          @framebuffer = 0
+        end
+      end
+
       def build_attachments(width, height)
+        attachments = Attachments.new(
+          width: 0,
+          height: 0,
+          color_image: 0,
+          color_allocation: nil,
+          color_image_view: 0,
+          depth_image: 0,
+          depth_allocation: nil,
+          depth_image_view: 0,
+          framebuffer: 0
+        )
+
         color_usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
           VK_IMAGE_USAGE_SAMPLED_BIT |
           VK_IMAGE_USAGE_TRANSFER_SRC_BIT
-        @color_image, @color_allocation = create_image_2d(width, height, @color_format, color_usage)
-        @color_image_view = create_image_view_2d(@color_image, @color_format, VK_IMAGE_ASPECT_COLOR_BIT)
+        attachments.color_image, attachments.color_allocation = create_image_2d(
+          width,
+          height,
+          @color_format,
+          color_usage
+        )
+        attachments.color_image_view = create_image_view_2d(
+          attachments.color_image,
+          @color_format,
+          VK_IMAGE_ASPECT_COLOR_BIT
+        )
 
-        views = [@color_image_view]
+        views = [attachments.color_image_view]
         if @with_depth
-          @depth_image, @depth_allocation = create_image_2d(
+          attachments.depth_image, attachments.depth_allocation = create_image_2d(
             width,
             height,
             @depth_format,
             VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
           )
-          @depth_image_view = create_image_view_2d(@depth_image, @depth_format, VK_IMAGE_ASPECT_DEPTH_BIT)
-          views << @depth_image_view
+          attachments.depth_image_view = create_image_view_2d(
+            attachments.depth_image,
+            @depth_format,
+            VK_IMAGE_ASPECT_DEPTH_BIT
+          )
+          views << attachments.depth_image_view
         end
 
-        @framebuffer = create_framebuffer(views, width, height)
-        @width = width
-        @height = height
+        attachments.framebuffer = create_framebuffer(views, width, height)
+        attachments.width = width
+        attachments.height = height
+        attachments
       rescue StandardError
-        destroy_attachments
+        destroy_attachments(attachments)
         raise
       end
 
@@ -346,13 +440,16 @@ module Hayabusa
         dep_in[:srcSubpass] = VK_SUBPASS_EXTERNAL
         dep_in[:dstSubpass] = 0
         dep_in[:srcStageMask] = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
-          (@with_depth ? (VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
-            VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+          VK_PIPELINE_STAGE_TRANSFER_BIT |
+          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
+          (@with_depth ? (VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
             VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT) : 0)
         dep_in[:dstStageMask] = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
           (@with_depth ? (VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
             VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT) : 0)
         dep_in[:srcAccessMask] = VK_ACCESS_SHADER_READ_BIT |
+          VK_ACCESS_TRANSFER_READ_BIT |
+          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
           (@with_depth ? VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT : 0)
         dep_in[:dstAccessMask] = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
           (@with_depth ? VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT : 0)
@@ -362,9 +459,9 @@ module Hayabusa
         dep_out[:srcSubpass] = 0
         dep_out[:dstSubpass] = VK_SUBPASS_EXTERNAL
         dep_out[:srcStageMask] = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT
-        dep_out[:dstStageMask] = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT
+        dep_out[:dstStageMask] = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT
         dep_out[:srcAccessMask] = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT
-        dep_out[:dstAccessMask] = VK_ACCESS_SHADER_READ_BIT
+        dep_out[:dstAccessMask] = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT
         dep_out[:dependencyFlags] = 0
 
         create_info = VulkanRenderPassCreateInfo.new
@@ -419,7 +516,7 @@ module Hayabusa
         fb
       end
 
-      def destroy_attachments
+      def destroy_attachments(attachments)
         first_error = nil
         device_alive = device_alive?
         capture = lambda do |&block|
@@ -428,15 +525,14 @@ module Hayabusa
           first_error ||= error
         end
 
-        if @framebuffer != 0 && device_alive
+        if attachments.framebuffer != 0 && device_alive
           capture.call do
             @context.device_fn("vkDestroyFramebuffer", [:pointer, :uint64, :pointer], :void)
-              .call(@device, @framebuffer, FFI::Pointer::NULL)
+              .call(@device, attachments.framebuffer, FFI::Pointer::NULL)
           end
         end
-        @framebuffer = 0
 
-        [@color_image_view, @depth_image_view].each do |view|
+        [attachments.color_image_view, attachments.depth_image_view].each do |view|
           next unless view != 0 && device_alive
 
           capture.call do
@@ -444,10 +540,8 @@ module Hayabusa
               .call(@device, view, FFI::Pointer::NULL)
           end
         end
-        @color_image_view = 0
-        @depth_image_view = 0
 
-        [@color_image, @depth_image].each do |image|
+        [attachments.color_image, attachments.depth_image].each do |image|
           next unless image != 0 && device_alive
 
           capture.call do
@@ -455,18 +549,12 @@ module Hayabusa
               .call(@device, image, FFI::Pointer::NULL)
           end
         end
-        @color_image = 0
-        @depth_image = 0
 
-        [@color_allocation, @depth_allocation].each do |allocation|
+        [attachments.color_allocation, attachments.depth_allocation].each do |allocation|
           next unless allocation
 
           capture.call { @allocator.free(allocation) }
         end
-        @color_allocation = nil
-        @depth_allocation = nil
-        @width = 0
-        @height = 0
 
         raise first_error if first_error && $!.nil?
       end

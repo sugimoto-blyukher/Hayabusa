@@ -462,22 +462,18 @@ module Hayabusa
       end
 
       def commit_sync_realized(key, realized)
+        action, entry = @mutex.synchronize { resolve_existing_locked(key) }
+        return finish_duplicate_commit(key, realized, action, entry) if action
+
         to_release = make_room_for(realized[:cpu_bytes], realized[:gpu_bytes])
         to_release.each { |evicted| schedule_release(evicted) }
 
-        duplicate_action = nil
-        committed = @mutex.synchronize do
-          existing = @cache[key]
-          if existing&.state == :ready
-            existing.ref_count += 1
-            existing.last_access = next_access_tick
-            duplicate_action = :reuse_ready
-            existing
-          elsif existing&.state == :loading
-            duplicate_action = :loading_conflict
-            nil
+        action, committed = @mutex.synchronize do
+          existing_action, existing_entry = resolve_existing_locked(key)
+          if existing_action
+            [existing_action, existing_entry]
           else
-            entry = Entry.new(
+            new_entry = Entry.new(
               key: key,
               state: :ready,
               resource: realized[:resource],
@@ -490,22 +486,36 @@ module Hayabusa
               error: nil,
               cancelled: false
             )
-            @cache[key] = entry
-            entry
+            @cache[key] = new_entry
+            [nil, new_entry]
           end
         end
-
-        if duplicate_action
-          invoke_release_proc(realized[:release_proc], realized[:resource])
-          if duplicate_action == :loading_conflict
-            raise ResourceError, "Resource #{key.inspect} is already loading asynchronously"
-          end
-        end
+        return finish_duplicate_commit(key, realized, action, committed) if action
 
         committed
       rescue BudgetExceededError
         invoke_release_proc(realized[:release_proc], realized[:resource])
         raise
+      end
+
+      def resolve_existing_locked(key)
+        existing = @cache[key]
+        if existing&.state == :ready
+          existing.ref_count += 1
+          existing.last_access = next_access_tick
+          [:reuse_ready, existing]
+        elsif existing&.state == :loading
+          [:loading_conflict, nil]
+        end
+      end
+
+      def finish_duplicate_commit(key, realized, action, entry)
+        invoke_release_proc(realized[:release_proc], realized[:resource])
+        if action == :loading_conflict
+          raise ResourceError, "Resource #{key.inspect} is already loading asynchronously"
+        end
+
+        entry
       end
 
       # Evicts unreferenced cached entries in LRU order until cpu_bytes/gpu_bytes

@@ -14,6 +14,7 @@ class RenderTargetTest < Minitest::Test
 
   class FakeContext
     attr_reader :device, :physical_device, :calls
+    attr_accessor :fail_create_image
 
     def initialize(optimal_features_by_format: {})
       @device = FFI::MemoryPointer.new(:char, 8)
@@ -21,6 +22,7 @@ class RenderTargetTest < Minitest::Test
       @optimal_features = optimal_features_by_format
       @next_handle = 10
       @calls = []
+      @fail_create_image = false
     end
 
     def closed?
@@ -44,6 +46,8 @@ class RenderTargetTest < Minitest::Test
       case name
       when "vkCreateBuffer", "vkCreateImage", "vkCreateImageView", "vkCreateRenderPass", "vkCreateFramebuffer", "vkCreateSampler"
         lambda do |_dev, _info, _alloc, out_ptr|
+          return -2 if name == "vkCreateImage" && @fail_create_image
+
           handle = @next_handle
           @next_handle += 1
           @calls << [name, handle]
@@ -204,5 +208,42 @@ class RenderTargetTest < Minitest::Test
       "vkDestroyRenderPass"
     ], destroyed
     assert_equal 2, allocator.freed.length
+  end
+
+  def test_render_target_assigns_monotonic_render_pass_ids
+    depth_bit = RenderTarget::VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT
+    ctx = FakeContext.new(optimal_features_by_format: { RenderTarget::VK_FORMAT_D32_SFLOAT => depth_bit })
+    allocator = FakeAllocator.new
+
+    first = RenderTarget.new(ctx, allocator, width: 64, height: 64, with_depth: false)
+    second = RenderTarget.new(ctx, allocator, width: 64, height: 64, with_depth: true)
+
+    assert_operator first.render_pass_id, :>, 0
+    assert_operator second.render_pass_id, :>, first.render_pass_id
+
+    first.close
+    second.close
+    assert_equal 0, first.render_pass_id
+    assert_equal 0, second.render_pass_id
+  end
+
+  def test_render_target_recreate_preserves_old_state_on_failure
+    depth_bit = RenderTarget::VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT
+    ctx = FakeContext.new(optimal_features_by_format: { RenderTarget::VK_FORMAT_D32_SFLOAT => depth_bit })
+    allocator = FakeAllocator.new
+
+    target = RenderTarget.new(ctx, allocator, width: 128, height: 96, with_depth: true)
+    old_color = target.color_image
+    old_fb = target.framebuffer
+    old_extent = target.extent
+
+    ctx.fail_create_image = true
+    assert_raises(Hayabusa::Graphics::VulkanError) { target.recreate(256, 192) }
+
+    assert_equal old_extent, target.extent
+    assert_equal old_color, target.color_image
+    assert_equal old_fb, target.framebuffer
+
+    target.close
   end
 end

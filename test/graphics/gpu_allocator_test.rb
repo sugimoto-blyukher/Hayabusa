@@ -241,4 +241,30 @@ class GpuAllocatorTest < Minitest::Test
       )
     end
   end
+
+  def test_oversized_allocation_uses_dedicated_block_and_frees_immediately
+    ctx = FakeContext.new
+    props = build_memory_properties([HOST_VISIBLE | HOST_COHERENT])
+    allocator = Allocator.new(ctx, block_size: 256, memory_properties: props, non_coherent_atom_size: 64)
+
+    small = allocator.allocate(size: 64, alignment: 16, memory_type_bits: 0b1, required_flags: HOST_VISIBLE)
+    oversized = allocator.allocate(size: 512, alignment: 16, memory_type_bits: 0b1, required_flags: HOST_VISIBLE)
+    small2 = allocator.allocate(size: 64, alignment: 16, memory_type_bits: 0b1, required_flags: HOST_VISIBLE)
+
+    refute small.block.dedicated?
+    assert oversized.block.dedicated?
+    assert_equal small.memory, small2.memory
+    refute_equal oversized.memory, small2.memory
+    assert_equal 2, allocator.stats[:block_count]
+    assert_equal 768, allocator.stats[:allocated_bytes]
+
+    oversized_mem = oversized.memory
+    ctx.calls.clear
+    allocator.free(oversized)
+
+    assert_equal [[:unmap, oversized_mem], [:free, oversized_mem]], ctx.calls
+    assert_equal 1, allocator.stats[:block_count]
+    assert_equal 256, allocator.stats[:allocated_bytes]
+    assert_equal 2, allocator.stats[:allocation_count]
+  end
 end

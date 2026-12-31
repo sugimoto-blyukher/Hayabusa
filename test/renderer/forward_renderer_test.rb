@@ -15,15 +15,16 @@ class ForwardRendererTest < Minitest::Test
   end
 
   def test_pipeline_cache_key_distinguishes_state_dimensions
-    base = Renderer.pipeline_cache_key(:mesh3d, 10, true, true, :opaque)
-    assert_equal [:mesh3d, 10, true, true, :opaque], base
-    refute_equal base, Renderer.pipeline_cache_key(:sprite2d, 10, true, true, :opaque)
-    refute_equal base, Renderer.pipeline_cache_key(:mesh3d, 11, true, true, :opaque)
-    refute_equal base, Renderer.pipeline_cache_key(:mesh3d, 10, true, false, :opaque)
-    refute_equal base, Renderer.pipeline_cache_key(:mesh3d, 10, true, true, :alpha)
+    base = Renderer.pipeline_cache_key(:mesh3d, 10, 1, true, true, :opaque)
+    assert_equal [:mesh3d, 10, 1, true, true, :opaque], base
+    refute_equal base, Renderer.pipeline_cache_key(:sprite2d, 10, 1, true, true, :opaque)
+    refute_equal base, Renderer.pipeline_cache_key(:mesh3d, 11, 1, true, true, :opaque)
+    refute_equal base, Renderer.pipeline_cache_key(:mesh3d, 10, 2, true, true, :opaque)
+    refute_equal base, Renderer.pipeline_cache_key(:mesh3d, 10, 1, true, false, :opaque)
+    refute_equal base, Renderer.pipeline_cache_key(:mesh3d, 10, 1, true, true, :alpha)
 
-    assert_raises(ArgumentError) { Renderer.pipeline_cache_key(:unknown, 10, true, true, :opaque) }
-    assert_raises(ArgumentError) { Renderer.pipeline_cache_key(:mesh3d, 10, true, true, :multiply) }
+    assert_raises(ArgumentError) { Renderer.pipeline_cache_key(:unknown, 10, 1, true, true, :opaque) }
+    assert_raises(ArgumentError) { Renderer.pipeline_cache_key(:mesh3d, 10, 1, true, true, :multiply) }
   end
 
   def test_blend_state_for_matches_supported_modes
@@ -90,5 +91,17 @@ class ForwardRendererTest < Minitest::Test
     assert_equal :alpha, Renderer.effective_blend_mode(translucent_opaque, transparent_pass: true)
     assert_equal :opaque, Renderer.effective_blend_mode(solid_opaque, transparent_pass: false)
     assert_equal :add, Renderer.effective_blend_mode(additive, transparent_pass: true)
+  end
+
+  def test_defer_release_executes_immediately_when_closed
+    renderer = Renderer.allocate
+    renderer.instance_variable_set(:@closed, true)
+    renderer.instance_variable_set(:@deferred_releases, Renderer::DeferredReleaseQueue.new)
+    executed = false
+
+    renderer.defer_release(99) { executed = true }
+
+    assert executed
+    assert_equal 0, renderer.instance_variable_get(:@deferred_releases).size
   end
 end

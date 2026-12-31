@@ -184,12 +184,15 @@ module Hayabusa
         raise ArgumentError, "offset must be a non-negative Integer" unless offset.is_a?(Integer) && offset >= 0
 
         length = bytes.bytesize
-        return if length.zero?
         if offset + length > @size
           raise ArgumentError, "write exceeds buffer bounds (offset=#{offset}, length=#{length}, size=#{@size})"
         end
+        return if length.zero?
 
-        mapped_ptr.put_bytes(offset, bytes)
+        ptr = mapped_ptr
+        raise VulkanError, "GpuBuffer memory is not mapped" if ptr.nil?
+
+        ptr.put_bytes(offset, bytes)
         @allocator.flush(@allocation, offset: offset, size: length)
       end
 

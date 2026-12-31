@@ -32,8 +32,11 @@ module Hayabusa
       INITIAL_2D_VERTEX_BUFFER_BYTES = 64 * 1024
       INITIAL_2D_INDEX_BUFFER_BYTES = 16 * 1024
       DESCRIPTOR_POOL_MAX_SETS = 512
-      DESCRIPTOR_POOL_SAMPLER_COUNT = 1024
+      DESCRIPTOR_POOL_SAMPLER_COUNT = 512
       DESCRIPTOR_POOL_UBO_COUNT = 512
+
+      VK_ERROR_FRAGMENTED_POOL = -12
+      VK_ERROR_OUT_OF_POOL_MEMORY = -1000069000
 
       VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO = 38
       VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO = 37
@@ -212,7 +215,8 @@ module Hayabusa
       FrameSlot = Struct.new(
         :command_buffer,
         :image_available_semaphore,
-        :descriptor_pool,
+        :descriptor_pools,
+        :active_pool_index,
         :vertex_buffer_2d,
         :index_buffer_2d,
         :scene_ubo_buffer,
@@ -221,7 +225,7 @@ module Hayabusa
       )
 
       attr_reader :allocator, :command_pool, :sampler_cache, :white_texture,
-        :frames_in_flight, :resize_count, :swapchain, :depth_format
+        :frames_in_flight, :resize_count, :swapchain, :depth_format, :timeline_value
 
       def self.validate_frames_in_flight!(frames_in_flight)
         unless frames_in_flight.is_a?(Integer) && (frames_in_flight == 1 || frames_in_flight == 2)
@@ -229,7 +233,7 @@ module Hayabusa
         end
       end
 
-      def self.pipeline_cache_key(pass_kind, render_pass, depth_test, depth_write, blend_mode)
+      def self.pipeline_cache_key(pass_kind, render_pass, render_pass_id, depth_test, depth_write, blend_mode)
         unless pass_kind == :mesh3d || pass_kind == :sprite2d
           raise ArgumentError, "invalid pass_kind: #{pass_kind.inspect}"
         end
@@ -237,7 +241,7 @@ module Hayabusa
           raise ArgumentError, "invalid blend_mode: #{blend_mode.inspect}"
         end
 
-        [pass_kind, render_pass, !!depth_test, !!depth_write, blend_mode]
+        [pass_kind, render_pass, render_pass_id, !!depth_test, !!depth_write, blend_mode]
       end
 
       def self.blend_state_for(blend_mode)
@@ -247,6 +251,8 @@ module Hayabusa
       end
 
       def self.effective_blend_mode(material, transparent_pass:)
+        return material.effective_blend_mode if material.respond_to?(:effective_blend_mode)
+
         if transparent_pass && material.blend_mode == :opaque && material.color[3].to_f < 1.0
           :alpha
         else
@@ -293,13 +299,16 @@ module Hayabusa
         @swapchain = nil
         @depth_format = nil
         @swapchain_render_pass = 0
+        @swapchain_render_pass_id = 0
         @swapchain_render_pass_format = nil
         @swapchain_color_render_pass = 0
+        @swapchain_color_render_pass_id = 0
         @swapchain_color_render_pass_generation = nil
         @swapchain_depth_image = 0
         @swapchain_depth_allocation = nil
         @swapchain_depth_view = 0
         @swapchain_framebuffers = []
+        @depth_targets_ready = false
         @pipelines = {}
         @deferred_releases = DeferredReleaseQueue.new
 
@@ -338,7 +347,8 @@ module Hayabusa
             slot = FrameSlot.new(
               command_buffer: command_buffers[idx],
               image_available_semaphore: 0,
-              descriptor_pool: 0,
+              descriptor_pools: [],
+              active_pool_index: 0,
               vertex_buffer_2d: nil,
               index_buffer_2d: nil,
               scene_ubo_buffer: nil,
@@ -346,7 +356,7 @@ module Hayabusa
             )
             @slots << slot
             slot.image_available_semaphore = create_semaphore(timeline: false)
-            slot.descriptor_pool = create_descriptor_pool
+            slot.descriptor_pools << create_descriptor_pool
             slot.vertex_buffer_2d = create_host_buffer(
               INITIAL_2D_VERTEX_BUFFER_BYTES,
               Graphics::GpuBuffer::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT
@@ -366,10 +376,18 @@ module Hayabusa
           @swapchain = Graphics::VulkanSwapchain.new(@context, @window)
           if @depth_enabled
             @depth_format = Graphics::OffscreenRenderTarget.choose_depth_format(@context)
-            build_swapchain_depth_targets if @swapchain.ready?
+            if @swapchain.ready?
+              build_swapchain_depth_targets
+              @depth_targets_ready = true
+            end
           else
             @swapchain_color_render_pass = @swapchain.render_pass
             @swapchain_color_render_pass_generation = @swapchain.render_pass_generation
+            @swapchain_color_render_pass_id = if @swapchain_color_render_pass == 0
+                                                0
+                                              else
+                                                Graphics::OffscreenRenderTarget.next_render_pass_id
+                                              end
           end
 
           allocate_reusable_structs
@@ -433,7 +451,52 @@ module Hayabusa
       end
 
       def defer_release(timeline_value, &block)
+        raise ArgumentError, "block is required" unless block
+        if @closed
+          block.call
+          return self
+        end
+
         @deferred_releases.push(timeline_value, &block)
+        self
+      end
+
+      def defer_release_after_last_submit(&block)
+        defer_release(@timeline_value, &block)
+      end
+
+      def destroy_pipelines_for_render_pass(render_pass, render_pass_id = nil)
+        targets = []
+        @pipelines.delete_if do |key, pipeline|
+          if key[1] == render_pass && (render_pass_id.nil? || key[2] == render_pass_id)
+            targets << pipeline
+            true
+          else
+            false
+          end
+        end
+        destroy_pipeline_handles(targets)
+      end
+
+      def release_offscreen_target(target)
+        return if target.nil? || target.closed?
+
+        render_pass = target.render_pass
+        render_pass_id = target.respond_to?(:render_pass_id) ? target.render_pass_id : nil
+        defer_release_after_last_submit do
+          first_error = nil
+          begin
+            destroy_pipelines_for_render_pass(render_pass, render_pass_id) if render_pass && render_pass != 0
+          rescue StandardError => error
+            first_error ||= error
+          end
+          begin
+            target.close
+          rescue StandardError => error
+            first_error ||= error
+          end
+          raise first_error if first_error && $!.nil?
+        end
       end
 
       def completed_timeline_value
@@ -467,6 +530,9 @@ module Hayabusa
       # for zero-copy sampling in a subsequent 2D or ImGui pass on the same queue.
       def render_to_target(offscreen_target, queue, camera: nil, ambient_light: nil, directional_light: nil, ox: 0.0, oy: 0.0)
         raise Graphics::VulkanError, "ForwardRenderer is closed" if @closed
+        if offscreen_target.nil? || offscreen_target.closed? || offscreen_target.framebuffer == 0
+          raise Graphics::VulkanError, "offscreen target is closed or invalid"
+        end
         validate_3d_requirements!(queue, camera)
 
         reset_frame_stats_if_needed
@@ -475,6 +541,7 @@ module Hayabusa
         record_forward_pass(
           slot: slot,
           render_pass: offscreen_target.render_pass,
+          render_pass_id: offscreen_target.render_pass_id,
           framebuffer: offscreen_target.framebuffer,
           width: width,
           height: height,
@@ -502,96 +569,116 @@ module Hayabusa
 
       def render_frame(queue, camera: nil, ambient_light: nil, directional_light: nil, ox: 0.0, oy: 0.0)
         raise Graphics::VulkanError, "ForwardRenderer is closed" if @closed
-        return :skipped if @minimized
-
-        unless @swapchain.ready?
-          width, height = @window.pixel_size
-          return :skipped if width <= 0 || height <= 0
-
-          @framebuffer_resized = false
-          return :skipped unless recreate_swapchain(width, height)
+        if @minimized
+          @reset_stats_on_next_pass = true
+          return :skipped
         end
 
-        if @framebuffer_resized
+        if !@swapchain.ready? || (@depth_enabled && !@depth_targets_ready) || @framebuffer_resized
           width, height = @window.pixel_size
-          return :skipped if width <= 0 || height <= 0
+          if width <= 0 || height <= 0
+            @reset_stats_on_next_pass = true
+            return :skipped
+          end
 
           @framebuffer_resized = false
-          return :skipped unless recreate_swapchain(width, height)
+          unless recreate_swapchain(width, height)
+            @reset_stats_on_next_pass = true
+            return :skipped
+          end
         end
 
         validate_3d_requirements!(queue, camera)
         reset_frame_stats_if_needed
 
         slot = acquire_next_slot
-        image_available = slot.image_available_semaphore
-        acquire_result = @vk_acquire_next_image.call(
-          @device,
-          @swapchain.handle,
-          Graphics::VulkanContext::UINT64_MAX,
-          image_available,
-          0,
-          @image_index_buf
-        )
-        if acquire_result == Graphics::VulkanContext::VK_ERROR_OUT_OF_DATE_KHR
-          width, height = @window.pixel_size
-          return recreate_swapchain(width, height) ? :recreated : :skipped
+        acquired = false
+        submitted = false
+        begin
+          if slot.image_available_semaphore == 0
+            slot.image_available_semaphore = create_semaphore(timeline: false)
+          end
+          image_available = slot.image_available_semaphore
+          acquire_result = @vk_acquire_next_image.call(
+            @device,
+            @swapchain.handle,
+            Graphics::VulkanContext::UINT64_MAX,
+            image_available,
+            0,
+            @image_index_buf
+          )
+          if acquire_result == Graphics::VulkanContext::VK_ERROR_OUT_OF_DATE_KHR
+            @framebuffer_resized = false
+            @reset_stats_on_next_pass = true
+            width, height = @window.pixel_size
+            return recreate_swapchain(width, height) ? :recreated : :skipped
+          end
+
+          suboptimal = (acquire_result == Graphics::VulkanContext::VK_SUBOPTIMAL_KHR)
+          @context.check_result!("vkAcquireNextImageKHR", acquire_result) unless suboptimal
+          acquired = true
+          image_index = @image_index_buf.read_uint32
+
+          width, height = @swapchain.extent
+          render_pass = @depth_enabled ? @swapchain_render_pass : @swapchain.render_pass
+          render_pass_id = @depth_enabled ? @swapchain_render_pass_id : @swapchain_color_render_pass_id
+          framebuffer = @depth_enabled ? @swapchain_framebuffers.fetch(image_index) : @swapchain.framebuffer(image_index)
+
+          record_forward_pass(
+            slot: slot,
+            render_pass: render_pass,
+            render_pass_id: render_pass_id,
+            framebuffer: framebuffer,
+            width: width,
+            height: height,
+            has_depth: @depth_enabled,
+            queue: queue,
+            camera: camera,
+            ambient_light: ambient_light,
+            directional_light: directional_light,
+            ox: ox,
+            oy: oy
+          )
+
+          render_finished = @swapchain.render_finished_semaphore(image_index)
+          next_value = @timeline_value + 1
+          @submit_wait_sems.write_uint64(image_available)
+          @submit_signal_sems.put_uint64(0, render_finished)
+          @submit_signal_values.put_uint64(8, next_value)
+          @submit_cmd_bufs.write_pointer(slot.command_buffer)
+
+          result = @vk_queue_submit.call(@context.graphics_queue, 1, @swapchain_submit_info, 0)
+          @context.check_result!("vkQueueSubmit", result)
+          submitted = true
+          @timeline_value = next_value
+          slot.timeline_value = next_value
+
+          @present_wait_sems.write_uint64(render_finished)
+          @present_swapchains.write_uint64(@swapchain.handle)
+          @present_image_indices.write_uint32(image_index)
+          present_result = @vk_queue_present.call(@context.present_queue, @present_info)
+          present_out_of_date = (present_result == Graphics::VulkanContext::VK_ERROR_OUT_OF_DATE_KHR)
+          present_suboptimal = (present_result == Graphics::VulkanContext::VK_SUBOPTIMAL_KHR)
+          unless present_out_of_date || present_suboptimal
+            @context.check_result!("vkQueuePresentKHR", present_result)
+          end
+
+          if present_out_of_date || present_suboptimal || suboptimal || @framebuffer_resized
+            @framebuffer_resized = false
+            new_width, new_height = @window.pixel_size
+            recreate_swapchain(new_width, new_height)
+          end
+
+          advance_slot
+          @reset_stats_on_next_pass = true
+          :rendered
+        ensure
+          if acquired && !submitted
+            replace_image_available_semaphore(slot)
+            @framebuffer_resized = true
+            @reset_stats_on_next_pass = true
+          end
         end
-
-        suboptimal = (acquire_result == Graphics::VulkanContext::VK_SUBOPTIMAL_KHR)
-        @context.check_result!("vkAcquireNextImageKHR", acquire_result) unless suboptimal
-        image_index = @image_index_buf.read_uint32
-
-        width, height = @swapchain.extent
-        render_pass = @depth_enabled ? @swapchain_render_pass : @swapchain.render_pass
-        framebuffer = @depth_enabled ? @swapchain_framebuffers.fetch(image_index) : @swapchain.framebuffer(image_index)
-
-        record_forward_pass(
-          slot: slot,
-          render_pass: render_pass,
-          framebuffer: framebuffer,
-          width: width,
-          height: height,
-          has_depth: @depth_enabled,
-          queue: queue,
-          camera: camera,
-          ambient_light: ambient_light,
-          directional_light: directional_light,
-          ox: ox,
-          oy: oy
-        )
-
-        render_finished = @swapchain.render_finished_semaphore(image_index)
-        next_value = @timeline_value + 1
-        @submit_wait_sems.write_uint64(image_available)
-        @submit_signal_sems.put_uint64(0, render_finished)
-        @submit_signal_values.put_uint64(8, next_value)
-        @submit_cmd_bufs.write_pointer(slot.command_buffer)
-
-        result = @vk_queue_submit.call(@context.graphics_queue, 1, @swapchain_submit_info, 0)
-        @context.check_result!("vkQueueSubmit", result)
-        @timeline_value = next_value
-        slot.timeline_value = next_value
-
-        @present_wait_sems.write_uint64(render_finished)
-        @present_swapchains.write_uint64(@swapchain.handle)
-        @present_image_indices.write_uint32(image_index)
-        present_result = @vk_queue_present.call(@context.present_queue, @present_info)
-        present_out_of_date = (present_result == Graphics::VulkanContext::VK_ERROR_OUT_OF_DATE_KHR)
-        present_suboptimal = (present_result == Graphics::VulkanContext::VK_SUBOPTIMAL_KHR)
-        unless present_out_of_date || present_suboptimal
-          @context.check_result!("vkQueuePresentKHR", present_result)
-        end
-
-        if present_out_of_date || present_suboptimal || suboptimal || @framebuffer_resized
-          @framebuffer_resized = false
-          new_width, new_height = @window.pixel_size
-          recreate_swapchain(new_width, new_height)
-        end
-
-        advance_slot
-        @reset_stats_on_next_pass = true
-        :rendered
       end
 
       def close
@@ -621,7 +708,10 @@ module Hayabusa
           @descriptor_layout_2d = 0
 
           @slots.each do |slot|
-            capture.call { destroy_handle("vkDestroyDescriptorPool", slot.descriptor_pool) }
+            slot.descriptor_pools.each do |pool|
+              capture.call { destroy_handle("vkDestroyDescriptorPool", pool) }
+            end
+            slot.descriptor_pools.clear
             capture.call { slot.vertex_buffer_2d&.close }
             capture.call { slot.index_buffer_2d&.close }
             capture.call { slot.scene_ubo_buffer&.close }
@@ -694,16 +784,46 @@ module Hayabusa
           reap_deferred(wait_value)
         end
 
-        result = @vk_reset_descriptor_pool.call(@device, slot.descriptor_pool, 0)
-        @context.check_result!("vkResetDescriptorPool", result)
+        slot.descriptor_pools.each do |pool|
+          result = @vk_reset_descriptor_pool.call(@device, pool, 0)
+          @context.check_result!("vkResetDescriptorPool", result)
+        end
+        slot.active_pool_index = 0
         slot
+      end
+
+      # If vkAcquireNextImageKHR succeeded but submission failed, the binary semaphore may
+      # remain signaled/pending; drain best-effort, destroy it, and replace with a clean one.
+      def replace_image_available_semaphore(slot)
+        old_semaphore = slot.image_available_semaphore
+        slot.image_available_semaphore = 0
+        return unless device_alive?
+
+        if old_semaphore != 0
+          begin
+            @context.device_wait_idle
+          rescue StandardError
+            nil
+          end
+          begin
+            destroy_handle("vkDestroySemaphore", old_semaphore)
+          rescue StandardError
+            nil
+          end
+        end
+
+        begin
+          slot.image_available_semaphore = create_semaphore(timeline: false)
+        rescue StandardError
+          slot.image_available_semaphore = 0
+        end
       end
 
       def advance_slot
         @current_slot = (@current_slot + 1) % @frames_in_flight
       end
 
-      def record_forward_pass(slot:, render_pass:, framebuffer:, width:, height:, has_depth:, queue:, camera:, ambient_light:, directional_light:, ox:, oy:)
+      def record_forward_pass(slot:, render_pass:, render_pass_id:, framebuffer:, width:, height:, has_depth:, queue:, camera:, ambient_light:, directional_light:, ox:, oy:)
         cmd = slot.command_buffer
         @context.check_result!("vkResetCommandBuffer", @vk_reset_command_buffer.call(cmd, 0))
         @context.check_result!("vkBeginCommandBuffer", @vk_begin_command_buffer.call(cmd, @cmd_begin_info))
@@ -725,18 +845,18 @@ module Hayabusa
         @bound_pipeline = 0
 
         if queue.has_3d?
-          record_3d_pass(cmd, slot, render_pass, has_depth, queue, camera, ambient_light, directional_light)
+          record_3d_pass(cmd, slot, render_pass, render_pass_id, has_depth, queue, camera, ambient_light, directional_light)
         end
 
         if queue.has_2d?
-          record_2d_pass(cmd, slot, render_pass, has_depth, width, height, queue, ox, oy)
+          record_2d_pass(cmd, slot, render_pass, render_pass_id, has_depth, width, height, queue, ox, oy)
         end
 
         @vk_cmd_end_render_pass.call(cmd)
         @context.check_result!("vkEndCommandBuffer", @vk_end_command_buffer.call(cmd))
       end
 
-      def record_3d_pass(cmd, slot, render_pass, has_depth, queue, camera, ambient_light, directional_light)
+      def record_3d_pass(cmd, slot, render_pass, render_pass_id, has_depth, queue, camera, ambient_light, directional_light)
         amb = ambient_light || AmbientLight.new
         dir = directional_light || DirectionalLight.new
         view_proj = compute_view_projection(camera)
@@ -745,8 +865,8 @@ module Hayabusa
         slot.scene_ubo_buffer.write(ubo_bytes)
         @frame_upload_bytes += ubo_bytes.bytesize
 
-        draw_3d_list(cmd, slot, render_pass, has_depth, queue.opaque_3d_commands, depth_write: true)
-        draw_3d_list(cmd, slot, render_pass, has_depth, queue.transparent_3d_commands(camera.position), depth_write: false)
+        draw_3d_list(cmd, slot, render_pass, render_pass_id, has_depth, queue.opaque_3d_commands, depth_write: true)
+        draw_3d_list(cmd, slot, render_pass, render_pass_id, has_depth, queue.transparent_3d_commands(camera.position), depth_write: false)
       end
 
       def compute_view_projection(camera)
@@ -765,7 +885,7 @@ module Hayabusa
         end
       end
 
-      def draw_3d_list(cmd, slot, render_pass, has_depth, commands, depth_write:)
+      def draw_3d_list(cmd, slot, render_pass, render_pass_id, has_depth, commands, depth_write:)
         return if commands.empty?
 
         transparent_pass = !depth_write
@@ -776,6 +896,7 @@ module Hayabusa
           pipeline = fetch_or_create_pipeline(
             pass_kind: :mesh3d,
             render_pass: render_pass,
+            render_pass_id: render_pass_id,
             has_depth: has_depth,
             depth_test: has_depth,
             depth_write: has_depth && depth_write,
@@ -785,7 +906,7 @@ module Hayabusa
 
           image_view = resolve_image_view(material.texture)
           sampler = resolve_sampler(material.sampler_key)
-          desc_set = allocate_descriptor_set(slot.descriptor_pool, @descriptor_layout_3d)
+          desc_set = allocate_descriptor_set(slot, @descriptor_layout_3d)
           update_descriptor_set_3d(desc_set, slot.scene_ubo_buffer, image_view, sampler)
           bind_descriptor_set(cmd, @pipeline_layout_3d, desc_set)
 
@@ -809,7 +930,7 @@ module Hayabusa
         end
       end
 
-      def record_2d_pass(cmd, slot, render_pass, has_depth, width, height, queue, ox, oy)
+      def record_2d_pass(cmd, slot, render_pass, render_pass_id, has_depth, width, height, queue, ox, oy)
         batch_data = queue.build_2d_batches(ox: ox, oy: oy)
         batches = batch_data[:batches]
         return if batches.empty?
@@ -834,6 +955,7 @@ module Hayabusa
 
         ortho = Math::Matrix4.orthographic_vulkan(0.0, width.to_f, 0.0, height.to_f)
         @sprite_push_buf.put_bytes(0, ortho.pack_f32)
+        @vk_cmd_push_constants.call(cmd, @pipeline_layout_2d, VK_SHADER_STAGE_VERTEX_BIT, 0, 64, @sprite_push_buf)
 
         @vertex_buffers_buf.write_uint64(slot.vertex_buffer_2d.handle)
         @vk_cmd_bind_vertex_buffers.call(cmd, 0, 1, @vertex_buffers_buf, @vertex_offsets_buf)
@@ -843,6 +965,7 @@ module Hayabusa
           pipeline = fetch_or_create_pipeline(
             pass_kind: :sprite2d,
             render_pass: render_pass,
+            render_pass_id: render_pass_id,
             has_depth: has_depth,
             depth_test: false,
             depth_write: false,
@@ -850,11 +973,9 @@ module Hayabusa
           )
           bind_pipeline(cmd, pipeline)
 
-          @vk_cmd_push_constants.call(cmd, @pipeline_layout_2d, VK_SHADER_STAGE_VERTEX_BIT, 0, 64, @sprite_push_buf)
-
           image_view = resolve_image_view(batch[:texture])
           sampler = resolve_sampler(batch[:sampler_key])
-          desc_set = allocate_descriptor_set(slot.descriptor_pool, @descriptor_layout_2d)
+          desc_set = allocate_descriptor_set(slot, @descriptor_layout_2d)
           update_descriptor_set_2d(desc_set, image_view, sampler)
           bind_descriptor_set(cmd, @pipeline_layout_2d, desc_set)
 
@@ -914,41 +1035,60 @@ module Hayabusa
         )
       end
 
+      def swapchain_depth_targets_present?
+        !@swapchain_framebuffers.empty? ||
+          @swapchain_depth_view != 0 ||
+          @swapchain_depth_image != 0 ||
+          !@swapchain_depth_allocation.nil?
+      end
+
       def recreate_swapchain(width, height)
         old_color_rp = @swapchain_color_render_pass
+        old_color_rp_id = @swapchain_color_render_pass_id
         old_color_gen = @swapchain_color_render_pass_generation
 
         if @depth_enabled
-          @context.device_wait_idle if device_alive?
-          destroy_swapchain_depth_targets
-        end
+          @depth_targets_ready = false
+          if swapchain_depth_targets_present?
+            @context.device_wait_idle if device_alive?
+            destroy_swapchain_depth_targets
+          end
 
-        ready = @swapchain.recreate(width, height)
-        if @depth_enabled
+          ready = @swapchain.recreate(width, height)
           if ready
-            @resize_count += 1
             build_swapchain_depth_targets
+            @depth_targets_ready = true
+            @resize_count += 1
           end
+          ready
         else
-          new_color_rp = @swapchain.render_pass
-          new_color_gen = @swapchain.render_pass_generation
-          if old_color_rp != 0 && (new_color_rp != old_color_rp || new_color_gen != old_color_gen)
-            destroy_pipelines_for_render_pass(old_color_rp)
+          ready = false
+          begin
+            ready = @swapchain.recreate(width, height)
+          ensure
+            new_color_rp = @swapchain.render_pass
+            new_color_gen = @swapchain.render_pass_generation
+            if new_color_rp != old_color_rp || new_color_gen != old_color_gen
+              @swapchain_color_render_pass = new_color_rp
+              @swapchain_color_render_pass_generation = new_color_gen
+              @swapchain_color_render_pass_id = new_color_rp == 0 ? 0 : Graphics::OffscreenRenderTarget.next_render_pass_id
+              destroy_pipelines_for_render_pass(old_color_rp, old_color_rp_id) if old_color_rp != 0
+            end
           end
-          @swapchain_color_render_pass = new_color_rp
-          @swapchain_color_render_pass_generation = new_color_gen
           @resize_count += 1 if ready
+          ready
         end
-        ready
       end
 
       def build_swapchain_depth_targets
         if @swapchain_render_pass == 0 || @swapchain_render_pass_format != @swapchain.format
           old_render_pass = @swapchain_render_pass
-          destroy_pipelines_for_render_pass(old_render_pass) if old_render_pass != 0
+          old_render_pass_id = @swapchain_render_pass_id
+          destroy_pipelines_for_render_pass(old_render_pass, old_render_pass_id) if old_render_pass != 0
           destroy_swapchain_render_pass
           @swapchain_render_pass_format = @swapchain.format
           @swapchain_render_pass = create_swapchain_depth_render_pass(@swapchain.format, @depth_format)
+          @swapchain_render_pass_id = Graphics::OffscreenRenderTarget.next_render_pass_id
         end
 
         width, height = @swapchain.extent
@@ -963,6 +1103,7 @@ module Hayabusa
       end
 
       def destroy_swapchain_depth_targets
+        @depth_targets_ready = false
         @swapchain_framebuffers.each { |fb| destroy_handle("vkDestroyFramebuffer", fb) }
         @swapchain_framebuffers.clear
         destroy_handle("vkDestroyImageView", @swapchain_depth_view)
@@ -978,11 +1119,12 @@ module Hayabusa
       def destroy_swapchain_render_pass
         destroy_handle("vkDestroyRenderPass", @swapchain_render_pass)
         @swapchain_render_pass = 0
+        @swapchain_render_pass_id = 0
         @swapchain_render_pass_format = nil
       end
 
-      def fetch_or_create_pipeline(pass_kind:, render_pass:, has_depth:, depth_test:, depth_write:, blend_mode:)
-        key = self.class.pipeline_cache_key(pass_kind, render_pass, depth_test, depth_write, blend_mode)
+      def fetch_or_create_pipeline(pass_kind:, render_pass:, render_pass_id:, has_depth:, depth_test:, depth_write:, blend_mode:)
+        key = self.class.pipeline_cache_key(pass_kind, render_pass, render_pass_id, depth_test, depth_write, blend_mode)
         cached = @pipelines[key]
         return cached if cached
 
@@ -998,20 +1140,22 @@ module Hayabusa
         pipeline
       end
 
-      def destroy_pipelines_for_render_pass(render_pass)
-        @pipelines.delete_if do |key, pipeline|
-          if key[1] == render_pass
-            destroy_handle("vkDestroyPipeline", pipeline)
-            true
-          else
-            false
-          end
-        end
+      def destroy_all_pipelines
+        targets = @pipelines.values
+        @pipelines.clear
+        destroy_pipeline_handles(targets)
       end
 
-      def destroy_all_pipelines
-        @pipelines.each_value { |pipeline| destroy_handle("vkDestroyPipeline", pipeline) }
-        @pipelines.clear
+      def destroy_pipeline_handles(handles)
+        first_error = nil
+        handles.each do |pipeline|
+          begin
+            destroy_handle("vkDestroyPipeline", pipeline)
+          rescue StandardError => error
+            first_error ||= error
+          end
+        end
+        raise first_error if first_error && $!.nil?
       end
 
       def resolve_device_functions
@@ -1411,12 +1555,26 @@ module Hayabusa
         out.read_uint64
       end
 
-      def allocate_descriptor_set(pool, layout)
+      def allocate_descriptor_set(slot, layout)
         @desc_set_layout_buf.write_uint64(layout)
-        @desc_alloc_info[:descriptorPool] = pool
-        result = @vk_allocate_descriptor_sets.call(@device, @desc_alloc_info, @desc_set_out_buf)
-        @context.check_result!("vkAllocateDescriptorSets", result)
-        @desc_set_out_buf.read_uint64
+        created_new_pool = false
+
+        loop do
+          pool = slot.descriptor_pools.fetch(slot.active_pool_index)
+          @desc_alloc_info[:descriptorPool] = pool
+          result = @vk_allocate_descriptor_sets.call(@device, @desc_alloc_info, @desc_set_out_buf)
+          return @desc_set_out_buf.read_uint64 if result == Graphics::VulkanContext::VK_SUCCESS
+
+          pool_exhausted = (result == VK_ERROR_OUT_OF_POOL_MEMORY || result == VK_ERROR_FRAGMENTED_POOL)
+          @context.check_result!("vkAllocateDescriptorSets", result) unless pool_exhausted && !created_new_pool
+
+          next_index = slot.active_pool_index + 1
+          if next_index >= slot.descriptor_pools.length
+            slot.descriptor_pools << create_descriptor_pool
+            created_new_pool = true
+          end
+          slot.active_pool_index = next_index
+        end
       end
 
       def update_descriptor_set_2d(desc_set, image_view, sampler)

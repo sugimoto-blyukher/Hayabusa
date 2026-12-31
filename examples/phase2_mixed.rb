@@ -274,7 +274,11 @@ begin
         frames_drawn = stats.fetch(:frames)
         resize_count = renderer.resize_count
       ensure
-        context.device_wait_idle unless context.closed?
+        begin
+          context.device_wait_idle unless context.closed?
+        rescue StandardError => error
+          warn "Hayabusa Phase 2: device_wait_idle during cleanup failed: #{error.message}"
+        end
         offscreen_target&.close
         plane_mesh&.close
         cube_mesh&.close
