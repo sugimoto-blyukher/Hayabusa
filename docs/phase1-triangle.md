@@ -28,4 +28,4 @@ bundle exec ruby tools/compile_shaders.rb
 bundle exec ruby tools/compile_shaders.rb --check
 ```
 
-`--check` はコンパイラ未導入環境でも `.spv` の存在・4 バイト倍数・SPIR-V マジック（`0x07230203`）を検証できる。
+`--check` はコンパイラ未導入環境でも `.spv` の存在・20 バイト以上かつ 4 バイト倍数・SPIR-V マジック（`0x07230203`）を検証できる。

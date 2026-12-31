@@ -189,10 +189,13 @@ class TriangleRendererTest < Minitest::Test
     with_tempfile_bytes("") do |path|
       assert_raises(Hayabusa::Graphics::VulkanError) { Renderer.load_spirv(path) }
     end
-    with_tempfile_bytes([Renderer::SPIRV_MAGIC].pack("V") + "\x01") do |path|
+    with_tempfile_bytes([Renderer::SPIRV_MAGIC, 0, 0, 0].pack("V*")) do |path|
       assert_raises(Hayabusa::Graphics::VulkanError) { Renderer.load_spirv(path) }
     end
-    with_tempfile_bytes([0xdeadbeef].pack("V")) do |path|
+    with_tempfile_bytes([Renderer::SPIRV_MAGIC, 0, 0, 0, 0].pack("V*") + "\x01") do |path|
+      assert_raises(Hayabusa::Graphics::VulkanError) { Renderer.load_spirv(path) }
+    end
+    with_tempfile_bytes([0xdeadbeef, 0, 0, 0, 0].pack("V*")) do |path|
       assert_raises(Hayabusa::Graphics::VulkanError) { Renderer.load_spirv(path) }
     end
   end
@@ -327,11 +330,42 @@ class TriangleRendererTest < Minitest::Test
     renderer&.close
   end
 
+  def test_minimized_skips_even_with_positive_pixel_size_until_restored
+    context = FakeContext.new
+    window = FakeWindow.new(640, 480)
+    swapchain = FakeSwapchain.new(width: 640, height: 480, ready: true)
+    renderer = Renderer.new(context, window, swapchain: swapchain)
+
+    renderer.notify_minimized
+    assert_equal :skipped, renderer.draw_frame
+    assert_equal :skipped, renderer.draw_frame
+    assert_equal 0, context.submits
+    assert_empty swapchain.recreate_calls
+
+    renderer.notify_restored
+    assert_equal :rendered, renderer.draw_frame
+    assert_equal 1, context.submits
+    assert_equal [[640, 480]], swapchain.recreate_calls
+  ensure
+    renderer&.close
+  end
+
+  def test_close_does_not_close_injected_swapchain
+    context = FakeContext.new
+    swapchain = FakeSwapchain.new
+    renderer = Renderer.new(context, FakeWindow.new, frames_in_flight: 2, swapchain: swapchain)
+
+    renderer.close
+    assert renderer.closed?
+    refute swapchain.closed
+  end
+
   def test_close_continues_destroying_remaining_resources_if_swapchain_close_raises
     context = FakeContext.new
     swapchain = FakeSwapchain.new
     swapchain.define_singleton_method(:close) { raise Hayabusa::Graphics::VulkanError, "swapchain close boom" }
     renderer = Renderer.new(context, FakeWindow.new, frames_in_flight: 2, swapchain: swapchain)
+    renderer.instance_variable_set(:@owns_swapchain, true)
 
     error = assert_raises(Hayabusa::Graphics::VulkanError) { renderer.close }
     assert_match(/swapchain close boom/, error.message)

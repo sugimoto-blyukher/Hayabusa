@@ -77,9 +77,11 @@ module Hayabusa
 
         min_extent = capabilities[:minImageExtent]
         max_extent = capabilities[:maxImageExtent]
+        width = current[:width] == UINT32_MAX ? pixel_width : current[:width]
+        height = current[:height] == UINT32_MAX ? pixel_height : current[:height]
         [
-          pixel_width.clamp(min_extent[:width], max_extent[:width]),
-          pixel_height.clamp(min_extent[:height], max_extent[:height])
+          width.clamp(min_extent[:width], max_extent[:width]),
+          height.clamp(min_extent[:height], max_extent[:height])
         ]
       end
 
@@ -134,8 +136,10 @@ module Hayabusa
       def recreate(pixel_width, pixel_height)
         raise VulkanError, "VulkanSwapchain is closed" if @closed
 
-        @context.device_wait_idle
-        destroy_swapchain_resources
+        if @handle != 0
+          @context.device_wait_idle
+          destroy_swapchain_resources
+        end
         build_swapchain(pixel_width, pixel_height)
         @ready
       end
@@ -219,6 +223,7 @@ module Hayabusa
           @image_views.each { |view| @framebuffers << create_framebuffer(view, extent_width, extent_height) }
           @ready = true
         rescue StandardError
+          @extent = [0, 0]
           destroy_swapchain_resources
           raise
         end
@@ -296,7 +301,10 @@ module Hayabusa
       end
 
       def choose_composite_alpha(supported_flags)
-        COMPOSITE_ALPHA_PRIORITY.find { |flag| supported_flags & flag != 0 } || VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR
+        flag = COMPOSITE_ALPHA_PRIORITY.find { |candidate| supported_flags & candidate != 0 }
+        return flag if flag
+
+        raise VulkanError, format("surface reported no supported compositeAlpha flags: 0x%x", supported_flags)
       end
 
       def create_swapchain_handle(capabilities, image_count, format, color_space, width, height, present_mode, composite_alpha)
@@ -356,7 +364,7 @@ module Hayabusa
             fn.call(@context.device, swapchain, count, FFI::Pointer::NULL)
           )
           total = count.read_uint32
-          return [] if total.zero?
+          raise VulkanError, "vkGetSwapchainImagesKHR returned no images" if total.zero?
 
           images_mem = FFI::MemoryPointer.new(:uint64, total)
           result = fn.call(@context.device, swapchain, count, images_mem)
@@ -364,6 +372,8 @@ module Hayabusa
 
           @context.check_result!("vkGetSwapchainImagesKHR", result)
           available = [count.read_uint32, total].min
+          raise VulkanError, "vkGetSwapchainImagesKHR returned no images" if available.zero?
+
           return images_mem.read_array_of_uint64(available)
         end
 

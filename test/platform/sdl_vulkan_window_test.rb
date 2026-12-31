@@ -71,6 +71,40 @@ class SDLVulkanWindowTest < Minitest::Test
     )
   end
 
+  def test_initialize_rejects_non_positive_dimensions_before_init_subsystem
+    sdl3 = build_fake_sdl3
+
+    assert_raises(ArgumentError) do
+      Hayabusa::Platform::SDLVulkanWindow.new(title: "Test", width: 0, height: 480, sdl3: sdl3)
+    end
+    assert_raises(ArgumentError) do
+      Hayabusa::Platform::SDLVulkanWindow.new(title: "Test", width: 640, height: -1, sdl3: sdl3)
+    end
+
+    assert_equal [], sdl3.calls
+  end
+
+  def test_rolls_back_in_reverse_order_when_get_window_id_returns_zero
+    sdl3 = build_fake_sdl3(window_id: 0)
+
+    error = assert_raises(RuntimeError) do
+      Hayabusa::Platform::SDLVulkanWindow.new(title: "Test", width: 640, height: 480, sdl3: sdl3)
+    end
+
+    assert_match(/SDL_GetWindowID failed/, error.message)
+    assert_equal(
+      %i[
+        SDL_InitSubSystem
+        SDL_Vulkan_LoadLibrary
+        SDL_CreateWindow
+        SDL_DestroyWindow
+        SDL_Vulkan_UnloadLibrary
+        SDL_QuitSubSystem
+      ],
+      sdl3.calls
+    )
+  end
+
   def test_close_is_idempotent
     sdl3 = build_fake_sdl3
     window = Hayabusa::Platform::SDLVulkanWindow.new(title: "Test", width: 640, height: 480, sdl3: sdl3)

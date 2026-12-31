@@ -39,7 +39,7 @@ def validate_spv!(spv_path)
   abort "Missing compiled SPIR-V shader: #{spv_path}" unless File.file?(spv_path)
 
   bytes = File.binread(spv_path)
-  if bytes.bytesize < 4 || !(bytes.bytesize % 4).zero?
+  if bytes.bytesize < 20 || !(bytes.bytesize % 4).zero?
     abort "Invalid SPIR-V byte size (#{bytes.bytesize}) in #{spv_path}"
   end
 
@@ -67,9 +67,15 @@ end
 
 def run_cli(argv = ARGV)
   check_only = false
-  OptionParser.new do |parser|
-    parser.on("--check", "Verify existing .spv files without invoking a compiler") { check_only = true }
-  end.parse!(argv)
+  parser = OptionParser.new do |opts|
+    opts.on("--check", "Verify existing .spv files without invoking a compiler") { check_only = true }
+  end
+  begin
+    parser.parse!(argv)
+  rescue OptionParser::ParseError => e
+    abort "#{e.message}\n#{parser}"
+  end
+  abort "Unexpected arguments: #{argv.join(' ')}\n#{parser}" unless argv.empty?
 
   root = File.expand_path("..", __dir__)
   shaders_dir = File.join(root, "shaders")

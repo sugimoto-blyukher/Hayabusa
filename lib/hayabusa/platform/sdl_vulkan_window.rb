@@ -15,6 +15,7 @@ module Hayabusa
       def initialize(title:, width:, height:, resizable: false, sdl3: nil)
         ensure_main_thread!
         raise "SDLVulkanWindow requires a 64-bit process" unless FFI::Pointer.size == 8
+        validate_dimensions!(width, height)
         if sdl3.nil?
           require_relative "../../../bindings/sdl3/sdl3"
           @sdl3 = SDL3
@@ -39,7 +40,13 @@ module Hayabusa
           flags |= @sdl3::WINDOW_RESIZABLE if resizable
           @window = @sdl3.SDL_CreateWindow(title, width, height, flags)
           raise "SDL_CreateWindow failed: #{@sdl3.SDL_GetError}" if @window.null?
-          @window_id = @sdl3.respond_to?(:SDL_GetWindowID) ? @sdl3.SDL_GetWindowID(@window) : 0
+          @window_id = if @sdl3.respond_to?(:SDL_GetWindowID)
+                         window_id = @sdl3.SDL_GetWindowID(@window)
+                         raise "SDL_GetWindowID failed: #{@sdl3.SDL_GetError}" if window_id == 0
+                         window_id
+                       else
+                         0
+                       end
           completed = true
         ensure
           close unless completed
@@ -69,9 +76,7 @@ module Hayabusa
       def resize(width, height)
         ensure_main_thread!
         ensure_open!
-        unless width.is_a?(Integer) && height.is_a?(Integer) && width > 0 && height > 0
-          raise ArgumentError, "width and height must be positive integers"
-        end
+        validate_dimensions!(width, height)
         unless @sdl3.SDL_SetWindowSize(@window, width, height)
           raise "SDL_SetWindowSize failed: #{@sdl3.SDL_GetError}"
         end
@@ -181,6 +186,12 @@ module Hayabusa
 
       def ensure_open!
         raise "SDLVulkanWindow is closed" if @window.nil? || @window.null?
+      end
+
+      def validate_dimensions!(width, height)
+        return if width.is_a?(Integer) && height.is_a?(Integer) && width > 0 && height > 0
+
+        raise ArgumentError, "width and height must be positive integers"
       end
     end
   end

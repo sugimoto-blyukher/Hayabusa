@@ -51,6 +51,7 @@ module Hayabusa
       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT = 0x400
       VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT = 0x2
       VK_COMMAND_BUFFER_LEVEL_PRIMARY = 0
+      VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT = 0x1
       VK_SUBPASS_CONTENTS_INLINE = 0
       VK_SEMAPHORE_TYPE_TIMELINE = 1
 
@@ -60,8 +61,9 @@ module Hayabusa
         raise VulkanError, "SPIR-V shader not found: #{path}" unless File.file?(path)
 
         bytes = File.binread(path)
-        if bytes.bytesize < 4 || bytes.bytesize % 4 != 0
-          raise VulkanError, "SPIR-V shader size must be a positive multiple of 4 bytes: #{path} (#{bytes.bytesize})"
+        if bytes.bytesize < 20 || bytes.bytesize % 4 != 0
+          raise VulkanError,
+            "SPIR-V shader size must be at least 20 bytes and a multiple of 4: #{path} (#{bytes.bytesize})"
         end
 
         magic = bytes.unpack1("V")
@@ -99,6 +101,7 @@ module Hayabusa
         @frag_spirv = self.class.load_spirv(@frag_shader_path)
 
         @swapchain = nil
+        @owns_swapchain = swapchain.nil?
         @command_pool = 0
         @command_buffers = []
         @image_available_semaphores = []
@@ -153,18 +156,21 @@ module Hayabusa
       def draw_frame
         raise VulkanError, "TriangleRenderer is closed" if @closed
 
-        if @minimized || !@swapchain.ready?
+        return :skipped if @minimized
+
+        unless @swapchain.ready?
           width, height = @window.pixel_size
           return :skipped if width <= 0 || height <= 0
 
-          @minimized = false
           @framebuffer_resized = false
           return :skipped unless recreate_swapchain(width, height)
         end
 
         if @framebuffer_resized
-          @framebuffer_resized = false
           width, height = @window.pixel_size
+          return :skipped if width <= 0 || height <= 0
+
+          @framebuffer_resized = false
           return :skipped unless recreate_swapchain(width, height)
         end
 
@@ -255,7 +261,7 @@ module Hayabusa
           ensure
             @pipeline_layout = 0
           end
-          capture.call { @swapchain&.close }
+          capture.call { @swapchain&.close if @owns_swapchain }
           capture.call { destroy_semaphores }
           capture.call do
             if @command_pool != 0 && device_alive?
@@ -315,7 +321,7 @@ module Hayabusa
         @command_buffer_begin_info = VulkanCommandBufferBeginInfo.new
         @command_buffer_begin_info[:sType] = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO
         @command_buffer_begin_info[:pNext] = FFI::Pointer::NULL
-        @command_buffer_begin_info[:flags] = 0
+        @command_buffer_begin_info[:flags] = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT
         @command_buffer_begin_info[:pInheritanceInfo] = FFI::Pointer::NULL
 
         @clear_value = FFI::MemoryPointer.new(:float, 4)
@@ -328,6 +334,7 @@ module Hayabusa
         @render_pass_begin_info[:renderArea][:offset][:y] = 0
         @render_pass_begin_info[:clearValueCount] = 1
         @render_pass_begin_info[:pClearValues] = @clear_value
+        @render_area_extent = @render_pass_begin_info[:renderArea][:extent]
 
         @viewport = VulkanViewport.new
         @viewport[:x] = 0.0
@@ -338,6 +345,7 @@ module Hayabusa
         @scissor = VulkanRect2D.new
         @scissor[:offset][:x] = 0
         @scissor[:offset][:y] = 0
+        @scissor_extent = @scissor[:extent]
 
         @submit_wait_semaphores_buf = FFI::MemoryPointer.new(:uint64, 1)
         @submit_wait_stages_buf = FFI::MemoryPointer.new(:uint32, 1)
@@ -395,8 +403,8 @@ module Hayabusa
 
         @render_pass_begin_info[:renderPass] = @swapchain.render_pass
         @render_pass_begin_info[:framebuffer] = @swapchain.framebuffer(image_index)
-        @render_pass_begin_info[:renderArea][:extent][:width] = width
-        @render_pass_begin_info[:renderArea][:extent][:height] = height
+        @render_area_extent[:width] = width
+        @render_area_extent[:height] = height
         @vk_cmd_begin_render_pass.call(cmd, @render_pass_begin_info, VK_SUBPASS_CONTENTS_INLINE)
         @vk_cmd_bind_pipeline.call(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, @pipeline)
 
@@ -404,8 +412,8 @@ module Hayabusa
         @viewport[:height] = height.to_f
         @vk_cmd_set_viewport.call(cmd, 0, 1, @viewport)
 
-        @scissor[:extent][:width] = width
-        @scissor[:extent][:height] = height
+        @scissor_extent[:width] = width
+        @scissor_extent[:height] = height
         @vk_cmd_set_scissor.call(cmd, 0, 1, @scissor)
 
         @vk_cmd_draw.call(cmd, 3, 1, 0, 0)

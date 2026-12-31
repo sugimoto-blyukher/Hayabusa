@@ -59,6 +59,20 @@ class VulkanSwapchainTest < Minitest::Test
     )
     assert_equal [1280, 720], Swapchain.choose_extent(dynamic_caps, 1280, 720)
     assert_equal [320, 1080], Swapchain.choose_extent(dynamic_caps, 100, 2000)
+
+    partial_width_caps = build_capabilities(
+      current: [special, 500],
+      min_extent: [320, 240],
+      max_extent: [1920, 1080]
+    )
+    assert_equal [1920, 500], Swapchain.choose_extent(partial_width_caps, 2500, 999)
+
+    partial_height_caps = build_capabilities(
+      current: [640, special],
+      min_extent: [320, 240],
+      max_extent: [1920, 1080]
+    )
+    assert_equal [640, 240], Swapchain.choose_extent(partial_height_caps, 999, 100)
   end
 
   def test_choose_image_count_adds_one_and_respects_max_limit

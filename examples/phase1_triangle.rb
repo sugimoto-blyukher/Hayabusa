@@ -33,6 +33,7 @@ begin
   require_relative "../lib/hayabusa/graphics/triangle_renderer"
 
   frames_drawn = 0
+  draw_calls = 0
   resize_count = 0
   selected_name = nil
   resized_once = false
@@ -66,7 +67,8 @@ begin
           end,
           draw: lambda do |_alpha|
             renderer.draw_frame
-            if resize_test && !resized_once && loop_runner.stats[:frames] + 1 == 2
+            draw_calls += 1
+            if resize_test && !resized_once && draw_calls == 2
               window.resize(width + 160, height + 120)
               resized_once = true
             end
