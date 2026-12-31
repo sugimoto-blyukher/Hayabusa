@@ -21,6 +21,23 @@ ruby -e "require 'dxruby'; p Gem.loaded_specs['dxruby'].version"
 
 SHA-256 は RubyGems の 1.4.6 公開メタデータを使用する。インストールと参照動作は Windows で未実施で、Ruby のパッチ版はまだ確定していない。比較では同一の独自試験スクリプトを参照 Windows と Hayabusa の Linux/Windows で実行し、環境、結果、画像差分の許容値を記録する。 [RubyGems 1.4.6](https://rubygems.org/gems/dxruby/versions/1.4.6)
 
+## API 照合ツールの実行手順
+
+CSV マトリクスの書式検証は Linux / Windows のどちらでも単体実行できる。
+
+```sh
+ruby tools/dxruby/reconcile_matrix.rb
+```
+
+32-bit Windows Ruby 2.6 + DXRuby 1.4.6 環境が準備できたら、公開 API の実測 JSON を採取し、CSV マトリクスと照合する（実機での採取・照合はまだ未実施）。
+
+```powershell
+ruby tools/dxruby/dump_runtime_api.rb --output dxruby-1.4.6-runtime.json
+ruby tools/dxruby/reconcile_matrix.rb --runtime dxruby-1.4.6-runtime.json
+```
+
+`reconcile_matrix.rb` は `--json` で JSON 出力、`--strict` で静的 API に差分がある場合のみ非 0 終了を返す。`Shader` の `setter/getter` は動的アクセサー宣言として照合対象外（`dynamic` 区分）に分類し、`--strict` の不一致判定には含めない。
+
 ## ライセンス
 
 公式マニュアルは DXRuby 本体を zlib/libpng ライセンスと記載し、RubyGems メタデータも同ライセンスを示す。資料中の画像には別の著作権条件がある。ライブラリの配布物を同梱する場合は実物のライセンス表示と依存物を確認する。 [公式マニュアル](https://github.com/mirichi/dxruby-doc/blob/7c5a27fb2d0a0e7dcb515737d3a7c911c7751cd0/source/index.md)
