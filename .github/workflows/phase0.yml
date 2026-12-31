@@ -1,0 +1,58 @@
+name: Phase 0
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    container: debian:13-slim
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install probe dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends gcc libc6-dev libsdl3-0 libvulkan-dev mesa-vulkan-drivers ruby ruby-ffi vulkan-validationlayers xauth xvfb
+      - name: Check Ruby syntax and Vulkan ABI
+        env:
+          VULKAN_HEADERS: /usr
+        run: |
+          find bindings examples lib tools -name '*.rb' -print0 | xargs -0 -n 1 ruby -c
+          ruby tools/check_vulkan_abi.rb
+      - name: Probe SDL3 and Vulkan on X11 with lavapipe
+        env:
+          SDL_VIDEODRIVER: x11
+          VK_DRIVER_FILES: /usr/share/vulkan/icd.d/lvp_icd.json
+        run: |
+          xvfb-run -a ruby examples/phase0_probe.rb
+          xvfb-run -a ruby examples/phase0_probe.rb --validation
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Install SDL 3.2.10 x64
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'SDL3.zip'
+          $sdl = Join-Path $env:RUNNER_TEMP 'SDL3'
+          Invoke-WebRequest -Uri 'https://github.com/libsdl-org/SDL/releases/download/release-3.2.10/SDL3-3.2.10-win32-x64.zip' -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $sdl
+          $dll = Get-ChildItem -Path $sdl -Recurse -Filter SDL3.dll | Select-Object -First 1
+          if (-not $dll) { throw 'SDL3.dll was not found in the archive' }
+          $dll.DirectoryName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Check x64 Ruby and SDL3 FFI loading
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path bindings,examples,lib,tools -Recurse -Filter '*.rb' | ForEach-Object {
+            ruby -c $_.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          bundle exec ruby -Ilib -rhayabusa/platform/sdl_vulkan_window -rhayabusa/graphics/vulkan_probe -e 'abort unless FFI::Pointer.size == 8'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          bundle exec ruby tools/check_vulkan_abi.rb

@@ -1,0 +1,19 @@
+# Phase 0 の初期化プローブ
+
+CRuby 3.3 x86-64、Ruby-FFI 1.17、SDL 3.2.10、Vulkan 1.2 以上に対応する loader とドライバを用意する。Linux では X11 または Wayland のセッションで実行する。Windows では SDL の x64 リリースに含まれる `SDL3.dll` のディレクトリを `PATH` に追加する。`--validation` を使う場合は `VK_LAYER_KHRONOS_validation` もインストールする。
+
+```sh
+bundle install
+bundle exec ruby examples/phase0_probe.rb
+bundle exec ruby examples/phase0_probe.rb --validation
+```
+
+ウィンドウを開き、Vulkan 1.2 の instance とウィンドウ用 surface を作成する。検出した物理デバイスの API バージョンと graphics / present queue family を表示して終了する。対応デバイスがない場合や初期化に失敗した場合、標準エラーに理由を表示して終了コード 1 を返す。
+
+CI の Linux ジョブは Xvfb と Mesa lavapipe で初期化を実行する。Windows ジョブは x64 版 Ruby-FFI で SDL3 の関数をロードする。Windows 上での instance / surface 初期化、および Linux / Windows の Vulkan 対応 GPU での初期化は、対象機で上のコマンドを実行して確認する。
+
+## 依存の参照先
+
+- [SDL 3.2.10](https://github.com/libsdl-org/SDL/tree/release-3.2.10)（zlib）
+- [Vulkan-Headers v1.4.309](https://github.com/KhronosGroup/Vulkan-Headers/tree/v1.4.309)（Apache-2.0 または MIT。ファイルの SPDX 表記を参照）
+- [Ruby-FFI 1.17](https://github.com/ffi/ffi/tree/v1.17.0)（BSD-3-Clause）
