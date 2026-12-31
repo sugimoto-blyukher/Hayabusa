@@ -2,6 +2,12 @@
 
 `generated_structs.rb` is generated from the Khronos Vulkan-Headers `v1.4.309` registry. The source registry is `registry/vk.xml` from <https://github.com/KhronosGroup/Vulkan-Headers/tree/v1.4.309>.
 
+Pinned upstream reference (`v1.4.309`):
+
+- Tag SHA: `691fa560c8a27d1255fa97e350a04cdca676e772`
+- Commit SHA: `952f776f6573aafbb62ea717d871cd1d6816c387`
+- `registry/vk.xml` SHA-256: `1adbeb17c00be04771aac41bbb33850ff83c3503b42dcb2a25a96b4fd79c7e07`
+
 Set `VULKAN_HEADERS` to the root of that extracted release, then regenerate with:
 
 ```sh

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../bindings/vulkan/generated_structs"
+require_relative "../lib/hayabusa/graphics/vulkan_probe"
 require "open3"
 require "rbconfig"
 require "tmpdir"
@@ -103,22 +104,31 @@ STRUCT_CHECKS = {
 }.freeze
 
 OPAQUE_CHECKS = {
-  "physical_device_properties" => [824, 0, 20],
-  "queue_family_properties" => [24, 0, 4]
+  "physical_device_properties" => [
+    Hayabusa::Graphics::VulkanProbe::VK_PHYSICAL_DEVICE_PROPERTIES_SIZE,
+    Hayabusa::Graphics::VulkanProbe::VK_PHYSICAL_DEVICE_PROPERTIES_API_VERSION_OFFSET,
+    Hayabusa::Graphics::VulkanProbe::VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_NAME_OFFSET
+  ],
+  "queue_family_properties" => [
+    Hayabusa::Graphics::VulkanProbe::VK_QUEUE_FAMILY_PROPERTIES_SIZE,
+    Hayabusa::Graphics::VulkanProbe::VK_QUEUE_FAMILY_PROPERTIES_QUEUE_FLAGS_OFFSET,
+    Hayabusa::Graphics::VulkanProbe::VK_QUEUE_FAMILY_PROPERTIES_QUEUE_COUNT_OFFSET
+  ],
+  "surface_khr" => [FFI.type_size(:uint64)]
 }.freeze
 
 CONSTANT_CHECKS = {
-  "VK_SUCCESS" => 0,
-  "VK_INCOMPLETE" => 5,
-  "VK_ERROR_LAYER_NOT_PRESENT" => -6,
-  "VK_STRUCTURE_TYPE_APPLICATION_INFO" => 0,
-  "VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO" => 1,
-  "VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO" => 2,
-  "VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO" => 3,
-  "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2" => 1000059000,
-  "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES" => 51,
-  "VK_QUEUE_GRAPHICS_BIT" => 1,
-  "VK_MAX_PHYSICAL_DEVICE_NAME_SIZE" => 256
+  "VK_SUCCESS" => Hayabusa::Graphics::VulkanProbe::VK_SUCCESS,
+  "VK_INCOMPLETE" => Hayabusa::Graphics::VulkanProbe::VK_INCOMPLETE,
+  "VK_ERROR_LAYER_NOT_PRESENT" => Hayabusa::Graphics::VulkanProbe::VK_ERROR_LAYER_NOT_PRESENT,
+  "VK_STRUCTURE_TYPE_APPLICATION_INFO" => Hayabusa::Graphics::VulkanProbe::VK_STRUCTURE_TYPE_APPLICATION_INFO,
+  "VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO" => Hayabusa::Graphics::VulkanProbe::VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
+  "VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO" => Hayabusa::Graphics::VulkanProbe::VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+  "VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO" => Hayabusa::Graphics::VulkanProbe::VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+  "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2" => Hayabusa::Graphics::VulkanProbe::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
+  "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES" => Hayabusa::Graphics::VulkanProbe::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
+  "VK_QUEUE_GRAPHICS_BIT" => Hayabusa::Graphics::VulkanProbe::VK_QUEUE_GRAPHICS_BIT,
+  "VK_MAX_PHYSICAL_DEVICE_NAME_SIZE" => Hayabusa::Graphics::VulkanProbe::VK_MAX_PHYSICAL_DEVICE_NAME_SIZE
 }.freeze
 
 STRUCT_CHECKS.each_value do |check|

@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+
+require "ffi"
+require "open3"
+require "rbconfig"
+require "tmpdir"
+
+sdl3_runtime_loaded = true
+begin
+  require_relative "../bindings/sdl3/sdl3"
+rescue FFI::NotFoundError
+  raise
+rescue LoadError
+  explicit_library = ENV["HAYABUSA_SDL3_LIBRARY"]
+  raise if explicit_library && !explicit_library.empty?
+  raise unless defined?(Hayabusa::SDL3) &&
+               Hayabusa::SDL3.const_defined?(:INIT_VIDEO, false) &&
+               Hayabusa::SDL3.const_defined?(:WINDOW_VULKAN, false)
+
+  sdl3_runtime_loaded = false
+end
+
+CONSTANT_CHECKS = {
+  "SDL_INIT_VIDEO" => [Hayabusa::SDL3::INIT_VIDEO, 0x00000020],
+  "SDL_WINDOW_VULKAN" => [Hayabusa::SDL3::WINDOW_VULKAN, 0x10000000]
+}.freeze
+
+TYPE_WIDTH_CHECKS = {
+  "sizeof_SDL_InitFlags" => [FFI.type_size(:uint32), 4],
+  "sizeof_SDL_WindowFlags" => [FFI.type_size(:uint64), 8],
+  "sizeof_bool" => [FFI.type_size(:bool), 1],
+  "sizeof_VkSurfaceKHR" => [FFI.type_size(:uint64), 8]
+}.freeze
+
+abort "SDL3 64-bit FFI check requires 64-bit pointers, got #{FFI::Pointer.size}" unless FFI::Pointer.size == 8
+
+CONSTANT_CHECKS.merge(TYPE_WIDTH_CHECKS).each do |name, (actual, expected)|
+  abort "#{name} is #{actual.inspect}, expected #{expected.inspect}" unless actual == expected
+end
+
+puts "SDL3 64-bit FFI constants and scalar widths match the expected ABI"
+unless sdl3_runtime_loaded
+  puts "Note: SDL3 runtime library was not loaded; checked constants and scalar widths only"
+end
+
+headers_root = ENV["SDL3_HEADERS"]
+if headers_root && !headers_root.empty?
+  cc = ENV["CC"]
+  cc = "cc" if cc.nil? || cc.empty?
+  Dir.mktmpdir("hayabusa-sdl3-abi-") do |directory|
+    executable = File.join(directory, "sdl3_abi_probe#{RbConfig::CONFIG['EXEEXT']}")
+    source = File.expand_path("sdl3_abi_probe.c", __dir__)
+    include_dir = File.join(headers_root, "include")
+    include_dir = headers_root if !File.directory?(File.join(include_dir, "SDL3")) && File.directory?(File.join(headers_root, "SDL3"))
+
+    compiler_args = if File.basename(cc, ".*").casecmp?("cl")
+                      [
+                        "/nologo",
+                        "/I#{include_dir}",
+                        source,
+                        "/Fo:#{File.join(directory, 'sdl3_abi_probe.obj')}",
+                        "/Fe:#{executable}"
+                      ]
+                    else
+                      ["-I#{include_dir}", source, "-o", executable]
+                    end
+    begin
+      _stdout, stderr, status = Open3.capture3(cc, *compiler_args)
+    rescue Errno::ENOENT => error
+      abort "C compiler '#{cc}' not found: #{error.message}"
+    end
+    abort "C ABI probe compilation failed\n#{stderr}" unless status.success?
+
+    output, stderr, status = Open3.capture3(executable)
+    abort "C ABI probe failed\n#{stderr}" unless status.success?
+
+    expected = CONSTANT_CHECKS.merge(TYPE_WIDTH_CHECKS).transform_values { |(actual, _)| actual }
+    seen = []
+    output.each_line do |line|
+      name, value = line.split
+      actual = Integer(value, 10)
+      expected_value = expected.fetch(name)
+      unless actual == expected_value
+        abort "#{name} C ABI (#{actual}) differs from Ruby FFI / expected value (#{expected_value})"
+      end
+      seen << name
+    end
+    abort "C ABI probe omitted #{(expected.keys - seen).join(', ')}" unless seen.sort == expected.keys.sort
+  end
+  puts "SDL3 C headers and constants match the Ruby FFI definitions"
+else
+  puts "Set SDL3_HEADERS to compare against the pinned C headers"
+end

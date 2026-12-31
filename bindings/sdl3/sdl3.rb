@@ -3,12 +3,13 @@ require "ffi"
 
 module Hayabusa
   module SDL3
-    extend FFI::Library
-    library_path = ENV["HAYABUSA_SDL3_LIBRARY"]
-    ffi_lib(library_path || ["SDL3", "libSDL3.so.0", "SDL3.dll"])
-
     INIT_VIDEO = 0x00000020
     WINDOW_VULKAN = 0x10000000
+
+    extend FFI::Library
+    library_path = ENV["HAYABUSA_SDL3_LIBRARY"]
+    library_path = nil if library_path&.empty?
+    ffi_lib(library_path || ["SDL3", "libSDL3.so.0", "SDL3.dll"])
 
     attach_function :SDL_InitSubSystem, [:uint32], :bool
     attach_function :SDL_QuitSubSystem, [:uint32], :void
@@ -20,6 +21,6 @@ module Hayabusa
     attach_function :SDL_Vulkan_GetVkGetInstanceProcAddr, [], :pointer
     attach_function :SDL_Vulkan_GetInstanceExtensions, [:pointer], :pointer
     attach_function :SDL_Vulkan_CreateSurface, [:pointer, :pointer, :pointer, :pointer], :bool
-    attach_function :SDL_Vulkan_DestroySurface, [:pointer, :pointer, :pointer], :void
+    attach_function :SDL_Vulkan_DestroySurface, [:pointer, :uint64, :pointer], :void
   end
 end

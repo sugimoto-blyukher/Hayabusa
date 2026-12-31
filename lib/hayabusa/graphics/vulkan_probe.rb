@@ -13,6 +13,7 @@ module Hayabusa
       VK_SUCCESS = 0
       VK_INCOMPLETE = 5
       VK_ERROR_LAYER_NOT_PRESENT = -6
+      VK_API_VERSION_1_0 = 1 << 22
       VK_API_VERSION_1_2 = (1 << 22) | (2 << 12)
       VK_STRUCTURE_TYPE_APPLICATION_INFO = 0
       VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO = 1
@@ -25,7 +26,11 @@ module Hayabusa
       # the FFI create-info layouts visible and verifiable.
       VK_MAX_PHYSICAL_DEVICE_NAME_SIZE = 256
       VK_PHYSICAL_DEVICE_PROPERTIES_SIZE = 824
+      VK_PHYSICAL_DEVICE_PROPERTIES_API_VERSION_OFFSET = 0
+      VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_NAME_OFFSET = 20
       VK_QUEUE_FAMILY_PROPERTIES_SIZE = 24
+      VK_QUEUE_FAMILY_PROPERTIES_QUEUE_FLAGS_OFFSET = 0
+      VK_QUEUE_FAMILY_PROPERTIES_QUEUE_COUNT_OFFSET = 4
       VK_VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
       VK_KHR_SWAPCHAIN_EXTENSION_NAME = "VK_KHR_swapchain"
       VK_QUEUE_GRAPHICS_BIT = 0x1
@@ -74,10 +79,7 @@ module Hayabusa
         logical_device = nil
         get_device_proc_addr = nil
 
-        version_pointer = FFI::MemoryPointer.new(:uint32)
-        enumerate_version = instance_function("vkEnumerateInstanceVersion", [:pointer])
-        check("vkEnumerateInstanceVersion", enumerate_version.call(version_pointer))
-        loader_version = version_pointer.read_uint32
+        loader_version = enumerate_instance_version
         ensure_vulkan_12!(loader_version, "Vulkan loader")
 
         instance = create_instance
@@ -231,8 +233,8 @@ module Hayabusa
         bytes = FFI::MemoryPointer.new(:char, VK_PHYSICAL_DEVICE_PROPERTIES_SIZE)
         function("vkGetPhysicalDeviceProperties", [:pointer, :pointer], :void).call(device, bytes)
         {
-          api_version: bytes.get_uint32(0),
-          name: bytes.get_bytes(20, VK_MAX_PHYSICAL_DEVICE_NAME_SIZE).split("\0", 2).first
+          api_version: bytes.get_uint32(VK_PHYSICAL_DEVICE_PROPERTIES_API_VERSION_OFFSET),
+          name: bytes.get_bytes(VK_PHYSICAL_DEVICE_PROPERTIES_DEVICE_NAME_OFFSET, VK_MAX_PHYSICAL_DEVICE_NAME_SIZE).split("\0", 2).first
         }
       end
 
@@ -246,20 +248,20 @@ module Hayabusa
         bytes = FFI::MemoryPointer.new(:char, VK_QUEUE_FAMILY_PROPERTIES_SIZE * total)
         enumerate.call(device, count, bytes)
         raise VulkanError, "vkGetPhysicalDeviceQueueFamilyProperties returned an inconsistent count" if count.read_uint32 > total
-        support = function("vkGetPhysicalDeviceSurfaceSupportKHR", [:pointer, :uint32, :pointer, :pointer], :int32, @instance)
+        support = function("vkGetPhysicalDeviceSurfaceSupportKHR", [:pointer, :uint32, :uint64, :pointer], :int32, @instance)
 
         graphics_candidates = []
         present_candidates = []
         available = [count.read_uint32, bytes.size / VK_QUEUE_FAMILY_PROPERTIES_SIZE].min
         available.times do |index|
           offset = index * VK_QUEUE_FAMILY_PROPERTIES_SIZE
-          flags = bytes.get_uint32(offset)
-          queue_count = bytes.get_uint32(offset + 4)
+          flags = bytes.get_uint32(offset + VK_QUEUE_FAMILY_PROPERTIES_QUEUE_FLAGS_OFFSET)
+          queue_count = bytes.get_uint32(offset + VK_QUEUE_FAMILY_PROPERTIES_QUEUE_COUNT_OFFSET)
           next if queue_count.zero?
 
           graphics_candidates << index if flags & VK_QUEUE_GRAPHICS_BIT != 0
           supported = FFI::MemoryPointer.new(:uint32)
-          check("vkGetPhysicalDeviceSurfaceSupportKHR", support.call(device, index, FFI::Pointer.new(surface), supported))
+          check("vkGetPhysicalDeviceSurfaceSupportKHR", support.call(device, index, surface, supported))
           present_candidates << index if supported.read_uint32 != 0
         end
         self.class.select_queue_families(graphics_candidates, present_candidates)
@@ -431,15 +433,14 @@ module Hayabusa
         FFI::Function.new(return_type, argument_types, address)
       end
 
-      def instance_function(name, argument_types)
-        function(name, argument_types, :int32)
-      rescue VulkanError => error
-        raise unless error.message.include?("does not expose")
+      def enumerate_instance_version
+        address = @get_instance_proc_address.call(FFI::Pointer::NULL, "vkEnumerateInstanceVersion")
+        return VK_API_VERSION_1_0 if address.null?
 
-        FFI::Function.new(:int32, [:pointer]) do |version|
-          version.write_uint32((1 << 22) | (0 << 12))
-          VK_SUCCESS
-        end
+        version_pointer = FFI::MemoryPointer.new(:uint32)
+        enumerate = FFI::Function.new(:int32, [:pointer], address)
+        check("vkEnumerateInstanceVersion", enumerate.call(version_pointer))
+        version_pointer.read_uint32
       end
     end
   end

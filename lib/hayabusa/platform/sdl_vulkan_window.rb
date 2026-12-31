@@ -1,4 +1,4 @@
-require_relative "../../../bindings/sdl3/sdl3"
+require "ffi"
 
 module Hayabusa
   module Platform
@@ -13,8 +13,13 @@ module Hayabusa
       end
 
       def initialize(title:, width:, height:, sdl3: nil)
-        raise "SDL video must run on the main thread" unless Thread.current == Thread.main
-        @sdl3 = sdl3 || SDL3
+        ensure_main_thread!
+        if sdl3.nil?
+          require_relative "../../../bindings/sdl3/sdl3"
+          @sdl3 = SDL3
+        else
+          @sdl3 = sdl3
+        end
         @initialized = false
         @loaded = false
         @window = nil
@@ -33,12 +38,14 @@ module Hayabusa
       end
 
       def vulkan_proc_address
+        ensure_main_thread!
         pointer = @sdl3.SDL_Vulkan_GetVkGetInstanceProcAddr
         raise "SDL_Vulkan_GetVkGetInstanceProcAddr failed: #{@sdl3.SDL_GetError}" if pointer.null?
         pointer
       end
 
       def vulkan_instance_extensions
+        ensure_main_thread!
         count = FFI::MemoryPointer.new(:uint32)
         extensions = @sdl3.SDL_Vulkan_GetInstanceExtensions(count)
         raise "SDL_Vulkan_GetInstanceExtensions failed: #{@sdl3.SDL_GetError}" if extensions.null?
@@ -46,6 +53,7 @@ module Hayabusa
       end
 
       def create_vulkan_surface(instance)
+        ensure_main_thread!
         surface = FFI::MemoryPointer.new(:uint64)
         unless @sdl3.SDL_Vulkan_CreateSurface(@window, instance, nil, surface)
           raise "SDL_Vulkan_CreateSurface failed: #{@sdl3.SDL_GetError}"
@@ -54,17 +62,24 @@ module Hayabusa
       end
 
       def destroy_vulkan_surface(instance, surface)
-        @sdl3.SDL_Vulkan_DestroySurface(instance, FFI::Pointer.new(surface), nil)
+        ensure_main_thread!
+        @sdl3.SDL_Vulkan_DestroySurface(instance, surface, nil)
       end
 
       def close
-        raise "SDL video must run on the main thread" unless Thread.current == Thread.main
+        ensure_main_thread!
         @sdl3.SDL_DestroyWindow(@window) if @window && !@window.null?
         @window = nil
         @sdl3.SDL_Vulkan_UnloadLibrary if @loaded
         @loaded = false
         @sdl3.SDL_QuitSubSystem(@sdl3::INIT_VIDEO) if @initialized
         @initialized = false
+      end
+
+      private
+
+      def ensure_main_thread!
+        raise "SDL video must run on the main thread" unless Thread.current == Thread.main
       end
     end
   end

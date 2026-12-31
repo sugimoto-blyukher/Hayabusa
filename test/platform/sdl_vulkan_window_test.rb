@@ -2,51 +2,43 @@
 
 require "ffi"
 require "minitest/autorun"
-
-begin
-  require_relative "../../lib/hayabusa/platform/sdl_vulkan_window"
-rescue LoadError
-  sdl3_path = File.expand_path("../../bindings/sdl3/sdl3.rb", __dir__)
-  sdl3_realpath = File.exist?(sdl3_path) ? File.realpath(sdl3_path) : sdl3_path
-  added = []
-  [sdl3_realpath, sdl3_path].uniq.each do |path|
-    next if $LOADED_FEATURES.include?(path)
-
-    $LOADED_FEATURES << path
-    added << path
-  end
-
-  begin
-    require_relative "../../lib/hayabusa/platform/sdl_vulkan_window"
-  ensure
-    added.each { |path| $LOADED_FEATURES.delete(path) }
-  end
-end
+require_relative "../../lib/hayabusa/platform/sdl_vulkan_window"
 
 class SDLVulkanWindowTest < Minitest::Test
-  def test_rejects_initialize_and_close_off_main_thread
+  def test_rejects_window_and_surface_operations_off_main_thread
     sdl3 = build_fake_sdl3
+    instance = FFI::Pointer.new(0x2000)
 
     init_error = assert_raises(RuntimeError) do
-      Thread.new do
-        Thread.current.report_on_exception = false
+      run_off_main_thread do
         Hayabusa::Platform::SDLVulkanWindow.new(title: "Test", width: 640, height: 480, sdl3: sdl3)
-      end.value
+      end
     end
     assert_match(/main thread/, init_error.message)
 
-    window = Hayabusa::Platform::SDLVulkanWindow.new(title: "Test", width: 640, height: 480, sdl3: sdl3)
-    begin
-      close_error = assert_raises(RuntimeError) do
-        Thread.new do
-          Thread.current.report_on_exception = false
-          window.close
-        end.value
+    Hayabusa::Platform::SDLVulkanWindow.open(title: "Test", width: 640, height: 480, sdl3: sdl3) do |window|
+      [
+        -> { window.vulkan_proc_address },
+        -> { window.vulkan_instance_extensions },
+        -> { window.create_vulkan_surface(instance) },
+        -> { window.destroy_vulkan_surface(instance, 0x3000) },
+        -> { window.close }
+      ].each do |operation|
+        error = assert_raises(RuntimeError) { run_off_main_thread(&operation) }
+        assert_match(/main thread/, error.message)
       end
-      assert_match(/main thread/, close_error.message)
-    ensure
-      window.close
     end
+  end
+
+  def test_does_not_quit_subsystem_when_init_subsystem_fails
+    sdl3 = build_fake_sdl3(init_subsystem: false)
+
+    error = assert_raises(RuntimeError) do
+      Hayabusa::Platform::SDLVulkanWindow.new(title: "Test", width: 640, height: 480, sdl3: sdl3)
+    end
+
+    assert_match(/SDL_InitSubSystem failed/, error.message)
+    assert_equal [:SDL_InitSubSystem], sdl3.calls
   end
 
   def test_rolls_back_only_subsystem_when_vulkan_load_library_fails
@@ -117,17 +109,90 @@ class SDLVulkanWindowTest < Minitest::Test
     )
   end
 
+  def test_vulkan_proc_address_returns_pointer_and_raises_on_null
+    proc_address = FFI::Pointer.new(0x5678)
+    sdl3 = build_fake_sdl3(proc_address: proc_address)
+
+    Hayabusa::Platform::SDLVulkanWindow.open(title: "Test", width: 640, height: 480, sdl3: sdl3) do |window|
+      assert_equal proc_address, window.vulkan_proc_address
+    end
+
+    null_sdl3 = build_fake_sdl3(proc_address: FFI::Pointer::NULL)
+    Hayabusa::Platform::SDLVulkanWindow.open(title: "Test", width: 640, height: 480, sdl3: null_sdl3) do |window|
+      error = assert_raises(RuntimeError) { window.vulkan_proc_address }
+      assert_match(/SDL_Vulkan_GetVkGetInstanceProcAddr failed/, error.message)
+    end
+  end
+
+  def test_vulkan_instance_extensions_reads_string_array_and_raises_on_null
+    names = ["VK_KHR_surface", "VK_KHR_xcb_surface"]
+    c_strings = names.map { |name| FFI::MemoryPointer.from_string(name) }
+    pointer_array = FFI::MemoryPointer.new(:pointer, c_strings.length)
+    c_strings.each_with_index { |ptr, index| pointer_array.put_pointer(index * FFI::Pointer.size, ptr) }
+
+    sdl3 = build_fake_sdl3(extensions_pointer: pointer_array, extensions_count: c_strings.length)
+    Hayabusa::Platform::SDLVulkanWindow.open(title: "Test", width: 640, height: 480, sdl3: sdl3) do |window|
+      assert_equal names, window.vulkan_instance_extensions
+    end
+
+    null_sdl3 = build_fake_sdl3(extensions_pointer: FFI::Pointer::NULL, extensions_count: 0)
+    Hayabusa::Platform::SDLVulkanWindow.open(title: "Test", width: 640, height: 480, sdl3: null_sdl3) do |window|
+      error = assert_raises(RuntimeError) { window.vulkan_instance_extensions }
+      assert_match(/SDL_Vulkan_GetInstanceExtensions failed/, error.message)
+    end
+  end
+
+  def test_create_and_destroy_vulkan_surface_pass_uint64_handle_directly_and_raise_on_failure
+    instance = FFI::Pointer.new(0x2000)
+    surface_handle = 0x1234_5678_9abc_def0
+    sdl3 = build_fake_sdl3(surface_handle: surface_handle)
+
+    Hayabusa::Platform::SDLVulkanWindow.open(title: "Test", width: 640, height: 480, sdl3: sdl3) do |window|
+      created = window.create_vulkan_surface(instance)
+      assert_kind_of Integer, created
+      assert_equal surface_handle, created
+
+      window.destroy_vulkan_surface(instance, created)
+      assert_equal [[instance, surface_handle, nil]], sdl3.destroyed_surfaces
+      assert_kind_of Integer, sdl3.destroyed_surfaces.first[1]
+    end
+
+    failing_sdl3 = build_fake_sdl3(create_surface: false)
+    Hayabusa::Platform::SDLVulkanWindow.open(title: "Test", width: 640, height: 480, sdl3: failing_sdl3) do |window|
+      error = assert_raises(RuntimeError) { window.create_vulkan_surface(instance) }
+      assert_match(/SDL_Vulkan_CreateSurface failed/, error.message)
+    end
+  end
+
   private
 
-  def build_fake_sdl3(load_library: true, window_handle: FFI::Pointer.new(0x1234))
+  def run_off_main_thread(&block)
+    Thread.new do
+      Thread.current.report_on_exception = false
+      block.call
+    end.value
+  end
+
+  def build_fake_sdl3(
+    init_subsystem: true,
+    load_library: true,
+    window_handle: FFI::Pointer.new(0x1234),
+    proc_address: FFI::Pointer.new(0x5678),
+    extensions_pointer: FFI::Pointer::NULL,
+    extensions_count: 0,
+    create_surface: true,
+    surface_handle: 0x9000
+  )
     calls = []
+    destroyed_surfaces = []
     mod = Module.new
     mod.const_set(:INIT_VIDEO, 0x00000020)
     mod.const_set(:WINDOW_VULKAN, 0x10000000)
     mod.define_singleton_method(:calls) { calls }
+    mod.define_singleton_method(:destroyed_surfaces) { destroyed_surfaces }
     mod.define_singleton_method(:SDL_InitSubSystem) do |_flags|
       calls << :SDL_InitSubSystem
-      true
+      init_subsystem
     end
     mod.define_singleton_method(:SDL_QuitSubSystem) { |_flags| calls << :SDL_QuitSubSystem }
     mod.define_singleton_method(:SDL_Vulkan_LoadLibrary) do |_path|
@@ -140,6 +205,24 @@ class SDLVulkanWindowTest < Minitest::Test
       window_handle
     end
     mod.define_singleton_method(:SDL_DestroyWindow) { |_window| calls << :SDL_DestroyWindow }
+    mod.define_singleton_method(:SDL_Vulkan_GetVkGetInstanceProcAddr) do
+      calls << :SDL_Vulkan_GetVkGetInstanceProcAddr
+      proc_address
+    end
+    mod.define_singleton_method(:SDL_Vulkan_GetInstanceExtensions) do |count_ptr|
+      calls << :SDL_Vulkan_GetInstanceExtensions
+      count_ptr.write_uint32(extensions_count)
+      extensions_pointer
+    end
+    mod.define_singleton_method(:SDL_Vulkan_CreateSurface) do |_window, _instance, _allocator, surface_ptr|
+      calls << :SDL_Vulkan_CreateSurface
+      surface_ptr.write_uint64(surface_handle) if create_surface
+      create_surface
+    end
+    mod.define_singleton_method(:SDL_Vulkan_DestroySurface) do |instance, surface, allocator|
+      calls << :SDL_Vulkan_DestroySurface
+      destroyed_surfaces << [instance, surface, allocator]
+    end
     mod.define_singleton_method(:SDL_GetError) { "stub error" }
     mod
   end

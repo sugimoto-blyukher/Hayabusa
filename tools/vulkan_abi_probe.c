@@ -73,6 +73,7 @@ int main(void) {
            sizeof(VkQueueFamilyProperties),
            offsetof(VkQueueFamilyProperties, queueFlags),
            offsetof(VkQueueFamilyProperties, queueCount));
+    printf("surface_khr %zu\n", sizeof(VkSurfaceKHR));
     printf("VK_SUCCESS %d\n", (int)VK_SUCCESS);
     printf("VK_INCOMPLETE %d\n", (int)VK_INCOMPLETE);
     printf("VK_ERROR_LAYER_NOT_PRESENT %d\n", (int)VK_ERROR_LAYER_NOT_PRESENT);
