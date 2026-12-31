@@ -60,6 +60,34 @@ jobs:
             echo "Phase 1 resize test did not observe any resize event" >&2
             exit 1
           fi
+          set +e
+          phase2_output=$(timeout -k 2 30 xvfb-run -a ruby examples/phase2_mixed.rb --validation --frames 5 --resize-test --offscreen-test 2>&1)
+          phase2_status=$?
+          set -e
+          printf '%s\n' "$phase2_output"
+          if [ "$phase2_status" -ne 0 ]; then
+            exit "$phase2_status"
+          fi
+          if printf '%s\n' "$phase2_output" | grep -Eq 'Validation Error|VUID-'; then
+            echo "Phase 2 Vulkan validation reported errors" >&2
+            exit 1
+          fi
+          if ! printf '%s\n' "$phase2_output" | grep -Eq 'Resizes: [1-9][0-9]*'; then
+            echo "Phase 2 resize test did not observe any resize event" >&2
+            exit 1
+          fi
+          set +e
+          phase2_2d_output=$(timeout -k 2 30 xvfb-run -a ruby examples/phase2_mixed.rb --validation --2d-only --frames 3 2>&1)
+          phase2_2d_status=$?
+          set -e
+          printf '%s\n' "$phase2_2d_output"
+          if [ "$phase2_2d_status" -ne 0 ]; then
+            exit "$phase2_2d_status"
+          fi
+          if printf '%s\n' "$phase2_2d_output" | grep -Eq 'Validation Error|VUID-'; then
+            echo "Phase 2 2D-only Vulkan validation reported errors" >&2
+            exit 1
+          fi
   windows:
     runs-on: windows-2022
     steps:
