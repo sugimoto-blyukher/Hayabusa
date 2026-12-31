@@ -24,7 +24,16 @@ end
 
 CONSTANT_CHECKS = {
   "SDL_INIT_VIDEO" => [Hayabusa::SDL3::INIT_VIDEO, 0x00000020],
-  "SDL_WINDOW_VULKAN" => [Hayabusa::SDL3::WINDOW_VULKAN, 0x10000000]
+  "SDL_WINDOW_VULKAN" => [Hayabusa::SDL3::WINDOW_VULKAN, 0x10000000],
+  "SDL_WINDOW_RESIZABLE" => [Hayabusa::SDL3::WINDOW_RESIZABLE, 0x00000020],
+  "SDL_EVENT_QUIT" => [Hayabusa::SDL3::EVENT_QUIT, 0x100],
+  "SDL_EVENT_WINDOW_SHOWN" => [Hayabusa::SDL3::EVENT_WINDOW_SHOWN, 0x202],
+  "SDL_EVENT_WINDOW_HIDDEN" => [Hayabusa::SDL3::EVENT_WINDOW_HIDDEN, 0x203],
+  "SDL_EVENT_WINDOW_RESIZED" => [Hayabusa::SDL3::EVENT_WINDOW_RESIZED, 0x206],
+  "SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED" => [Hayabusa::SDL3::EVENT_WINDOW_PIXEL_SIZE_CHANGED, 0x207],
+  "SDL_EVENT_WINDOW_MINIMIZED" => [Hayabusa::SDL3::EVENT_WINDOW_MINIMIZED, 0x209],
+  "SDL_EVENT_WINDOW_RESTORED" => [Hayabusa::SDL3::EVENT_WINDOW_RESTORED, 0x20B],
+  "SDL_EVENT_WINDOW_CLOSE_REQUESTED" => [Hayabusa::SDL3::EVENT_WINDOW_CLOSE_REQUESTED, 0x210]
 }.freeze
 
 TYPE_WIDTH_CHECKS = {
@@ -32,7 +41,14 @@ TYPE_WIDTH_CHECKS = {
   "sizeof_SDL_WindowFlags" => [FFI.type_size(:uint64), 8],
   "sizeof_bool" => [FFI.type_size(:bool), 1],
   "sizeof_int" => [FFI.type_size(:int), 4],
-  "sizeof_VkSurfaceKHR" => [FFI.type_size(:uint64), 8]
+  "sizeof_VkSurfaceKHR" => [FFI.type_size(:uint64), 8],
+  "sizeof_SDL_Event" => [Hayabusa::SDL3::EVENT_SIZE, 128],
+  "sizeof_SDL_EventType" => [FFI.type_size(:uint32), 4],
+  "sizeof_SDL_WindowID" => [FFI.type_size(:uint32), 4],
+  "offsetof_SDL_WindowEvent_type" => [Hayabusa::SDL3::WINDOW_EVENT_TYPE_OFFSET, 0],
+  "offsetof_SDL_WindowEvent_windowID" => [Hayabusa::SDL3::WINDOW_EVENT_WINDOW_ID_OFFSET, 16],
+  "offsetof_SDL_WindowEvent_data1" => [Hayabusa::SDL3::WINDOW_EVENT_DATA1_OFFSET, 20],
+  "offsetof_SDL_WindowEvent_data2" => [Hayabusa::SDL3::WINDOW_EVENT_DATA2_OFFSET, 24]
 }.freeze
 
 abort "SDL3 64-bit FFI check requires 64-bit pointers, got #{FFI::Pointer.size}" unless FFI::Pointer.size == 8
