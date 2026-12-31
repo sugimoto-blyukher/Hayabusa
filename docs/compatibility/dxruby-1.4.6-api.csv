@@ -14,43 +14,43 @@ Font,method,italic -> bool,unimplemented,class_Font.doxme:80
 Font,method,weight -> bool|Integer,unimplemented,class_Font.doxme:84
 Font,method,auto_fitting -> bool,unimplemented,class_Font.doxme:88
 Font,method,info(text) -> Struct,unimplemented,class_Font.doxme:92
-unqualified,class,Image,unimplemented,class_Image.doxme:2
-Image,method,"self.new(width, height, color=[0,0,0,0]) -> Image",unimplemented,class_Image.doxme:10
-Image,method,"self.load(path, x=nil, y=nil, width=nil, height=nil) -> Image",unimplemented,class_Image.doxme:18
+unqualified,class,Image,implemented,class_Image.doxme:2
+Image,method,"self.new(width, height, color=[0,0,0,0]) -> Image",tested,class_Image.doxme:10
+Image,method,"self.load(path, x=nil, y=nil, width=nil, height=nil) -> Image",tested,class_Image.doxme:18
 Image,method,"self.load_tiles(path, xcount, ycount, share_switch=true) -> Array",unimplemented,class_Image.doxme:27
-Image,method,"self.create_from_array(width, height, colors) -> Image",unimplemented,class_Image.doxme:37
-Image,method,self.load_from_file_in_memory(binary_data) -> Image,unimplemented,class_Image.doxme:44
+Image,method,"self.create_from_array(width, height, colors) -> Image",tested,class_Image.doxme:37
+Image,method,self.load_from_file_in_memory(binary_data) -> Image,tested,class_Image.doxme:44
 Image,method,"self.perlin_noise(x, y, z, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",unimplemented,class_Image.doxme:49
 Image,method,"self.octave_perlin_noise(x, y, z, octave, persistence, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",unimplemented,class_Image.doxme:60
 Image,method,"self.custom_perlin_noise(x, y, z, ary, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",unimplemented,class_Image.doxme:73
 Image,method,self.perlin_seed(seed),unimplemented,class_Image.doxme:86
-Image,method,dispose,unimplemented,class_Image.doxme:91
-Image,method,delayed_dispose,unimplemented,class_Image.doxme:97
-Image,method,disposed? -> bool,unimplemented,class_Image.doxme:103
-Image,method,"[](x, y) -> Array",unimplemented,class_Image.doxme:107
-Image,method,"[]=(x, y, color)",unimplemented,class_Image.doxme:111
-Image,method,"compare(x, y, color)",unimplemented,class_Image.doxme:116
+Image,method,dispose,tested,class_Image.doxme:91
+Image,method,delayed_dispose,tested,class_Image.doxme:97
+Image,method,disposed? -> bool,tested,class_Image.doxme:103
+Image,method,"[](x, y) -> Array",tested,class_Image.doxme:107
+Image,method,"[]=(x, y, color)",tested,class_Image.doxme:111
+Image,method,"compare(x, y, color)",tested,class_Image.doxme:116
 Image,method,"line(x1, y1, x2, y2, color)",unimplemented,class_Image.doxme:121
 Image,method,"box(x1, y1, x2, y2, color)",unimplemented,class_Image.doxme:129
-Image,method,"box_fill(x1, y1, x2, y2, color)",unimplemented,class_Image.doxme:133
+Image,method,"box_fill(x1, y1, x2, y2, color)",tested,class_Image.doxme:133
 Image,method,"circle(x, y, r, color)",unimplemented,class_Image.doxme:137
 Image,method,"circle_fill(x, y, r, color)",unimplemented,class_Image.doxme:144
 Image,method,"triangle(x1, y1, x2, y2, x3, y3, color)",unimplemented,class_Image.doxme:148
 Image,method,"triangle_fill(x1, y1, x2, y2, x3, y3, color)",unimplemented,class_Image.doxme:154
-Image,method,fill(color),unimplemented,class_Image.doxme:158
-Image,method,clear,unimplemented,class_Image.doxme:162
+Image,method,fill(color),tested,class_Image.doxme:158
+Image,method,clear,tested,class_Image.doxme:162
 Image,method,"copy_rect(x, y, image, x1=0, y1=0, width=image.width, height=image.height)",unimplemented,class_Image.doxme:166
 Image,method,"draw(x, y, image, x1=0, y1=0, width=image.width, height=image.height)",unimplemented,class_Image.doxme:174
 Image,method,"draw_font(x, y, text, font, color=[255,255,255])",unimplemented,class_Image.doxme:180
 Image,method,"draw_font_ex(x, y, text, font, option={})",unimplemented,class_Image.doxme:191
 Image,method,"save(path, format=nil)",unimplemented,class_Image.doxme:209
-Image,method,"slice(x, y, width, height) -> Image",unimplemented,class_Image.doxme:215
-Image,method,"slice_tiles(xcount, ycount) -> Array",unimplemented,class_Image.doxme:221
-Image,method,dup -> Image,unimplemented,class_Image.doxme:227
-Image,method,clone -> Image,unimplemented,class_Image.doxme:232
-Image,method,set_color_key(color),unimplemented,class_Image.doxme:236
-Image,method,width -> Integer,unimplemented,class_Image.doxme:242
-Image,method,height -> Integer,unimplemented,class_Image.doxme:246
+Image,method,"slice(x, y, width, height) -> Image",tested,class_Image.doxme:215
+Image,method,"slice_tiles(xcount, ycount) -> Array",tested,class_Image.doxme:221
+Image,method,dup -> Image,tested,class_Image.doxme:227
+Image,method,clone -> Image,tested,class_Image.doxme:232
+Image,method,set_color_key(color),tested,class_Image.doxme:236
+Image,method,width -> Integer,tested,class_Image.doxme:242
+Image,method,height -> Integer,tested,class_Image.doxme:246
 Image,method,flush(color) -> Image,unimplemented,class_Image.doxme:250
 Image,method,effect_image_font(option={}) -> Image,unimplemented,class_Image.doxme:259
 Image,method,"change_hls(hue, luminance, saturation) -> Image",unimplemented,class_Image.doxme:276
@@ -179,15 +179,15 @@ Sprite,method,vanished? -> bool,unimplemented,class_Sprite.doxme:283
 Sprite,method,param_hash -> Hash,unimplemented,class_Sprite.doxme:289
 Sprite,method,offset_sync -> bool,unimplemented,class_Sprite.doxme:293
 Sprite,method,offset_sync=(val),unimplemented,class_Sprite.doxme:298
-unqualified,constant,C_BLACK,unimplemented,constant_color.md:11
-unqualified,constant,C_RED,unimplemented,constant_color.md:12
-unqualified,constant,C_GREEN,unimplemented,constant_color.md:13
-unqualified,constant,C_BLUE,unimplemented,constant_color.md:14
-unqualified,constant,C_YELLOW,unimplemented,constant_color.md:15
-unqualified,constant,C_CYAN,unimplemented,constant_color.md:16
-unqualified,constant,C_MAGENTA,unimplemented,constant_color.md:17
-unqualified,constant,C_WHITE,unimplemented,constant_color.md:18
-unqualified,constant,C_DEFAULT,unimplemented,constant_color.md:19
+unqualified,constant,C_BLACK,implemented,constant_color.md:11
+unqualified,constant,C_RED,implemented,constant_color.md:12
+unqualified,constant,C_GREEN,implemented,constant_color.md:13
+unqualified,constant,C_BLUE,implemented,constant_color.md:14
+unqualified,constant,C_YELLOW,implemented,constant_color.md:15
+unqualified,constant,C_CYAN,implemented,constant_color.md:16
+unqualified,constant,C_MAGENTA,implemented,constant_color.md:17
+unqualified,constant,C_WHITE,implemented,constant_color.md:18
+unqualified,constant,C_DEFAULT,implemented,constant_color.md:19
 unqualified,constant,K_ESCAPE,unimplemented,constant_keycode.md:8
 unqualified,constant,K_1,unimplemented,constant_keycode.md:9
 unqualified,constant,K_2,unimplemented,constant_keycode.md:10
@@ -347,7 +347,7 @@ unqualified,constant,K_LEFTARROW,unimplemented,constant_keycode.md:163
 unqualified,constant,K_RIGHTARROW,unimplemented,constant_keycode.md:164
 unqualified,constant,K_DOWNARROW,unimplemented,constant_keycode.md:165
 unqualified,constant,K_PGDN,unimplemented,constant_keycode.md:166
-unqualified,module,Input,unimplemented,module_Input.doxme:2
+unqualified,module,Input,implemented,module_Input.doxme:2
 Input,method,self.x(pad_number=0) -> Integer,unimplemented,module_Input.doxme:5
 Input,method,self.y(pad_number=0) -> Integer,unimplemented,module_Input.doxme:11
 Input,method,self.key_down?(key_code) -> bool,unimplemented,module_Input.doxme:16
@@ -408,7 +408,7 @@ Input,method,self.mouse_wheel_pos=(pos),unimplemented,module_Input.doxme:174
 Input,method,self.mouse_enable=(val),unimplemented,module_Input.doxme:179
 Input,method,self.keys -> Array,unimplemented,module_Input.doxme:184
 Input,method,self.pads(pad_number=0) -> Array,unimplemented,module_Input.doxme:188
-Input,method,self.requested_close? -> bool,unimplemented,module_Input.doxme:192
+Input,method,self.requested_close? -> bool,implemented,module_Input.doxme:192
 Input,method,self.update -> bool,unimplemented,module_Input.doxme:197
 Input,method,self.pad_num -> Integer,unimplemented,module_Input.doxme:205
 Input,method,self.pad_axis(pad_number=0) -> Array,unimplemented,module_Input.doxme:209
@@ -436,19 +436,19 @@ unqualified,constant,IDC_SIZENWSE,unimplemented,module_Input.doxme:274
 unqualified,constant,IDC_SIZEWE,unimplemented,module_Input.doxme:275
 unqualified,constant,IDC_UPARROW,unimplemented,module_Input.doxme:276
 unqualified,constant,IDC_WAIT,unimplemented,module_Input.doxme:277
-unqualified,module,Window,unimplemented,module_Window.doxme:2
-Window,method,self.loop(close_cancel=false) { } -> bool,unimplemented,module_Window.doxme:5
-Window,method,self.close,unimplemented,module_Window.doxme:17
-Window,method,self.created? -> bool,unimplemented,module_Window.doxme:21
-Window,method,self.closed? -> bool,unimplemented,module_Window.doxme:25
-Window,method,"self.draw(x, y, image, z=0)",unimplemented,module_Window.doxme:29
-Window,method,"self.draw_scale(x, y, image, scale_x, scale_y, center_x=nil, center_y=nil, z=0)",unimplemented,module_Window.doxme:38
-Window,method,"self.draw_rot(x, y, image, angle, center_x=nil, center_y=nil, z=0)",unimplemented,module_Window.doxme:47
-Window,method,"self.draw_alpha(x, y, image, alpha, z=0)",unimplemented,module_Window.doxme:56
-Window,method,"self.draw_add(x, y, image, z=0)",unimplemented,module_Window.doxme:62
-Window,method,"self.draw_sub(x, y, image, z=0)",unimplemented,module_Window.doxme:67
+unqualified,module,Window,implemented,module_Window.doxme:2
+Window,method,self.loop(close_cancel=false) { } -> bool,tested,module_Window.doxme:5
+Window,method,self.close,tested,module_Window.doxme:17
+Window,method,self.created? -> bool,tested,module_Window.doxme:21
+Window,method,self.closed? -> bool,tested,module_Window.doxme:25
+Window,method,"self.draw(x, y, image, z=0)",tested,module_Window.doxme:29
+Window,method,"self.draw_scale(x, y, image, scale_x, scale_y, center_x=nil, center_y=nil, z=0)",implemented,module_Window.doxme:38
+Window,method,"self.draw_rot(x, y, image, angle, center_x=nil, center_y=nil, z=0)",tested,module_Window.doxme:47
+Window,method,"self.draw_alpha(x, y, image, alpha, z=0)",implemented,module_Window.doxme:56
+Window,method,"self.draw_add(x, y, image, z=0)",implemented,module_Window.doxme:62
+Window,method,"self.draw_sub(x, y, image, z=0)",implemented,module_Window.doxme:67
 Window,method,"self.draw_shader(x, y, image, shader, z=0)",unimplemented,module_Window.doxme:72
-Window,method,"self.draw_ex(x, y, image, option={})",unimplemented,module_Window.doxme:78
+Window,method,"self.draw_ex(x, y, image, option={})",tested,module_Window.doxme:78
 Window,method,"self.draw_font(x, y, string, font, option={})",unimplemented,module_Window.doxme:94
 Window,method,"self.draw_font_ex(x, y, string, font, option={})",unimplemented,module_Window.doxme:114
 Window,method,"self.draw_morph(x1, y1, x2, y2, x3, y3, x4, y4, image, option={})",unimplemented,module_Window.doxme:138
@@ -459,10 +459,10 @@ Window,method,"self.draw_box(x1, y1, x2, y2, color, z=0)",unimplemented,module_W
 Window,method,"self.draw_box_fill(x1, y1, x2, y2, color, z=0)",unimplemented,module_Window.doxme:198
 Window,method,"self.draw_circle(x, y, r, color, z=0)",unimplemented,module_Window.doxme:202
 Window,method,"self.draw_circle_fill(x, y, r, color, z=0)",unimplemented,module_Window.doxme:207
-Window,method,self.ox -> Integer,unimplemented,module_Window.doxme:211
-Window,method,self.ox=(x),unimplemented,module_Window.doxme:216
-Window,method,self.oy -> Integer,unimplemented,module_Window.doxme:224
-Window,method,self.oy=(y),unimplemented,module_Window.doxme:229
+Window,method,self.ox -> Integer,implemented,module_Window.doxme:211
+Window,method,self.ox=(x),implemented,module_Window.doxme:216
+Window,method,self.oy -> Integer,implemented,module_Window.doxme:224
+Window,method,self.oy=(y),implemented,module_Window.doxme:229
 Window,method,"self.get_screen_shot(path, format=FORMAT_JPG)",unimplemented,module_Window.doxme:237
 Window,method,self.get_load -> Float,unimplemented,module_Window.doxme:244
 Window,method,"self.open_filename(filter, title) -> String|nil",unimplemented,module_Window.doxme:248
@@ -477,12 +477,12 @@ Window,method,self.x -> Integer,unimplemented,module_Window.doxme:302
 Window,method,self.x=(pos),unimplemented,module_Window.doxme:306
 Window,method,self.y -> Integer,unimplemented,module_Window.doxme:313
 Window,method,self.y=(pos),unimplemented,module_Window.doxme:317
-Window,method,self.width -> Integer,unimplemented,module_Window.doxme:324
-Window,method,self.width=(size),unimplemented,module_Window.doxme:328
-Window,method,self.height -> Integer,unimplemented,module_Window.doxme:336
-Window,method,self.height=(size),unimplemented,module_Window.doxme:340
-Window,method,self.caption -> String,unimplemented,module_Window.doxme:348
-Window,method,self.caption=(title),unimplemented,module_Window.doxme:354
+Window,method,self.width -> Integer,implemented,module_Window.doxme:324
+Window,method,self.width=(size),implemented,module_Window.doxme:328
+Window,method,self.height -> Integer,implemented,module_Window.doxme:336
+Window,method,self.height=(size),implemented,module_Window.doxme:340
+Window,method,self.caption -> String,implemented,module_Window.doxme:348
+Window,method,self.caption=(title),tested,module_Window.doxme:354
 Window,method,self.scale -> Float,unimplemented,module_Window.doxme:360
 Window,method,self.scale=(val),unimplemented,module_Window.doxme:364
 Window,method,self.windowed? -> bool,unimplemented,module_Window.doxme:372
@@ -490,8 +490,8 @@ Window,method,self.windowed=(val),unimplemented,module_Window.doxme:377
 Window,method,self.full_screen? -> bool,unimplemented,module_Window.doxme:384
 Window,method,self.full_screen=(val),unimplemented,module_Window.doxme:389
 Window,method,self.real_fps -> Integer,unimplemented,module_Window.doxme:396
-Window,method,self.fps -> Integer,unimplemented,module_Window.doxme:402
-Window,method,self.fps=(val),unimplemented,module_Window.doxme:408
+Window,method,self.fps -> Integer,implemented,module_Window.doxme:402
+Window,method,self.fps=(val),implemented,module_Window.doxme:408
 Window,method,self.frameskip? -> bool,unimplemented,module_Window.doxme:416
 Window,method,self.frameskip=(val),unimplemented,module_Window.doxme:420
 Window,method,self.bgcolor -> Array,unimplemented,module_Window.doxme:430

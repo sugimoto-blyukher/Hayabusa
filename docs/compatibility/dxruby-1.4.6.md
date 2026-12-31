@@ -1,8 +1,18 @@
 # DXRuby 1.4.6 参照資料
 
-`source/api` を基にした [初期マトリクス](dxruby-1.4.6-api.csv) には、型10件、メソッド宣言277件、定数名226件を収録する。`source` は同ディレクトリ内のファイルと行番号、`unqualified` は資料上の非修飾名を示す。状態は全件 `unimplemented`。継承 API、未記載 API（`DXRuby`、`DXRubyError`、`FORMAT_*` など `source/api` 外の公開シンボルを含む）、定数の実際の公開先と値、各 API の挙動は Windows の参照実行による実機ダンプ照合時に補完・確定する。 [公式リファレンスのソース](https://github.com/mirichi/dxruby-doc/tree/7c5a27fb2d0a0e7dcb515737d3a7c911c7751cd0/source)
+`source/api` を基にした [互換マトリクス](dxruby-1.4.6-api.csv) には、型10件、メソッド宣言277件、定数名226件を収録する。`source` は同ディレクトリ内のファイルと行番号、`unqualified` は資料上の非修飾名を示す。継承 API、未記載 API（`DXRuby`、`DXRubyError`、`FORMAT_*` など `source/api` 外の公開シンボルを含む）、定数の実際の公開先と値、各 API の挙動は Windows の参照実行による実機ダンプ照合時に補完・確定する。 [公式リファレンスのソース](https://github.com/mirichi/dxruby-doc/tree/7c5a27fb2d0a0e7dcb515737d3a7c911c7751cd0/source)
 
 メソッドの既定値・戻り値はマニュアルの表記に従う。`Shader` の `setter/getter` は実行時に追加されるアクセサーの宣言を示す。パッドボタン定数 `P_BUTTON0`〜`P_BUTTON15` は資料に記載された範囲を展開した。各行は実装、自動試験、参照動作との照合に応じて `implemented`、`tested`、`verified` へ更新する。
+
+## Phase 4 の実行例
+
+`lib` をロードパスに加えると `require "dxruby"` で Hayabusa の互換層を利用できる。サンプルは画像を更新しながら 120 フレーム描画して終了する。
+
+```sh
+bundle exec ruby -Ilib examples/phase4_dxruby.rb
+```
+
+現時点では PNG 読み込み、色定数、画像操作、`Window.loop`、基本的な画像描画、終了要求の取得を実装中。画像の範囲外アクセスや例外、ブレンド結果、フレーム制御は参照版との照合が必要。JPEG・BMP、文字、Sprite、音声、キーボード・マウス・パッド入力などは未実装。
 
 ## 参照実行環境の候補
 

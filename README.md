@@ -2,7 +2,7 @@
 
 Ruby を中心とした軽量な 2D・3D ゲーム開発基盤。Vulkan 1.2 の直接制御、SDL3、DXRuby 1.4.6 の独立した完全互換レイヤーを目指す。
 
-**現在の状態:** Phase 3（Entity / Scene / Collision / Audio / Assets 基盤と統合デモ）を実装中。
+**現在の状態:** Phase 4（TCP / UDP 通信と DXRuby 1.4.6 互換層）を実装中。
 
 ## 設計と開発
 
@@ -19,6 +19,7 @@ P0/P1: Ruby-FFI を利用した SDL3 ウィンドウ、Vulkan 1.2 の初期化�
 - [Phase 1 三角形描画の実行手順](docs/phase1-triangle.md)
 - [Phase 2 Forward Renderer（2D/3D 混在・オフスクリーン）の実行手順](docs/phase2-renderer.md)
 - [Phase 3 ゲームプレイ基盤（Entity / Scene / Collision / Audio / Assets）の実行手順](docs/phase3-gameplay.md)
+- [Phase 4 TCP / UDP 通信サンプル](docs/phase4-network.md)
 - [DXRuby 1.4.6 の API マトリクスと参照環境](docs/compatibility/dxruby-1.4.6.md)
 
 ## License
