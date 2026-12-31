@@ -24,6 +24,7 @@ end
 
 CONSTANT_CHECKS = {
   "SDL_INIT_VIDEO" => [Hayabusa::SDL3::INIT_VIDEO, 0x00000020],
+  "SDL_INIT_AUDIO" => [Hayabusa::SDL3::INIT_AUDIO, 0x00000010],
   "SDL_WINDOW_VULKAN" => [Hayabusa::SDL3::WINDOW_VULKAN, 0x10000000],
   "SDL_WINDOW_RESIZABLE" => [Hayabusa::SDL3::WINDOW_RESIZABLE, 0x00000020],
   "SDL_EVENT_QUIT" => [Hayabusa::SDL3::EVENT_QUIT, 0x100],
@@ -33,7 +34,12 @@ CONSTANT_CHECKS = {
   "SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED" => [Hayabusa::SDL3::EVENT_WINDOW_PIXEL_SIZE_CHANGED, 0x207],
   "SDL_EVENT_WINDOW_MINIMIZED" => [Hayabusa::SDL3::EVENT_WINDOW_MINIMIZED, 0x209],
   "SDL_EVENT_WINDOW_RESTORED" => [Hayabusa::SDL3::EVENT_WINDOW_RESTORED, 0x20B],
-  "SDL_EVENT_WINDOW_CLOSE_REQUESTED" => [Hayabusa::SDL3::EVENT_WINDOW_CLOSE_REQUESTED, 0x210]
+  "SDL_EVENT_WINDOW_CLOSE_REQUESTED" => [Hayabusa::SDL3::EVENT_WINDOW_CLOSE_REQUESTED, 0x210],
+  "SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK" => [Hayabusa::SDL3::AUDIO_DEVICE_DEFAULT_PLAYBACK, 0xFFFFFFFF],
+  "SDL_AUDIO_U8" => [Hayabusa::SDL3::AUDIO_U8, 0x0008],
+  "SDL_AUDIO_S16" => [Hayabusa::SDL3::AUDIO_S16, 0x8010],
+  "SDL_AUDIO_S32" => [Hayabusa::SDL3::AUDIO_S32, 0x8020],
+  "SDL_AUDIO_F32" => [Hayabusa::SDL3::AUDIO_F32, 0x8120]
 }.freeze
 
 TYPE_WIDTH_CHECKS = {
@@ -48,7 +54,13 @@ TYPE_WIDTH_CHECKS = {
   "offsetof_SDL_WindowEvent_type" => [Hayabusa::SDL3::WINDOW_EVENT_TYPE_OFFSET, 0],
   "offsetof_SDL_WindowEvent_windowID" => [Hayabusa::SDL3::WINDOW_EVENT_WINDOW_ID_OFFSET, 16],
   "offsetof_SDL_WindowEvent_data1" => [Hayabusa::SDL3::WINDOW_EVENT_DATA1_OFFSET, 20],
-  "offsetof_SDL_WindowEvent_data2" => [Hayabusa::SDL3::WINDOW_EVENT_DATA2_OFFSET, 24]
+  "offsetof_SDL_WindowEvent_data2" => [Hayabusa::SDL3::WINDOW_EVENT_DATA2_OFFSET, 24],
+  "sizeof_SDL_AudioSpec" => [Hayabusa::SDL3::AudioSpec.size, 12],
+  "offsetof_SDL_AudioSpec_format" => [Hayabusa::SDL3::AudioSpec.offset_of(:format), 0],
+  "offsetof_SDL_AudioSpec_channels" => [Hayabusa::SDL3::AudioSpec.offset_of(:channels), 4],
+  "offsetof_SDL_AudioSpec_freq" => [Hayabusa::SDL3::AudioSpec.offset_of(:freq), 8],
+  "sizeof_SDL_AudioDeviceID" => [FFI.type_size(:uint32), 4],
+  "sizeof_SDL_AudioFormat" => [FFI.type_size(:uint32), 4]
 }.freeze
 
 abort "SDL3 64-bit FFI check requires 64-bit pointers, got #{FFI::Pointer.size}" unless FFI::Pointer.size == 8

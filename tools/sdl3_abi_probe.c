@@ -26,8 +26,25 @@ int main(void) {
     CHECK_SDL3_FN(const char * const *, SDL_Vulkan_GetInstanceExtensions, (uint32_t *));
     CHECK_SDL3_FN(bool, SDL_Vulkan_CreateSurface, (SDL_Window *, VkInstance, const struct VkAllocationCallbacks *, VkSurfaceKHR *));
     CHECK_SDL3_FN(void, SDL_Vulkan_DestroySurface, (VkInstance, VkSurfaceKHR, const struct VkAllocationCallbacks *));
+    CHECK_SDL3_FN(SDL_AudioDeviceID, SDL_OpenAudioDevice, (SDL_AudioDeviceID, const SDL_AudioSpec *));
+    CHECK_SDL3_FN(void, SDL_CloseAudioDevice, (SDL_AudioDeviceID));
+    CHECK_SDL3_FN(bool, SDL_SetAudioDeviceGain, (SDL_AudioDeviceID, float));
+    CHECK_SDL3_FN(bool, SDL_PauseAudioDevice, (SDL_AudioDeviceID));
+    CHECK_SDL3_FN(bool, SDL_ResumeAudioDevice, (SDL_AudioDeviceID));
+    CHECK_SDL3_FN(SDL_AudioStream *, SDL_CreateAudioStream, (const SDL_AudioSpec *, const SDL_AudioSpec *));
+    CHECK_SDL3_FN(void, SDL_DestroyAudioStream, (SDL_AudioStream *));
+    CHECK_SDL3_FN(bool, SDL_BindAudioStream, (SDL_AudioDeviceID, SDL_AudioStream *));
+    CHECK_SDL3_FN(void, SDL_UnbindAudioStream, (SDL_AudioStream *));
+    CHECK_SDL3_FN(bool, SDL_PutAudioStreamData, (SDL_AudioStream *, const void *, int));
+    CHECK_SDL3_FN(bool, SDL_ClearAudioStream, (SDL_AudioStream *));
+    CHECK_SDL3_FN(int, SDL_GetAudioStreamQueued, (SDL_AudioStream *));
+    CHECK_SDL3_FN(int, SDL_GetAudioStreamAvailable, (SDL_AudioStream *));
+    CHECK_SDL3_FN(bool, SDL_SetAudioStreamGain, (SDL_AudioStream *, float));
+    CHECK_SDL3_FN(bool, SDL_SetAudioStreamFrequencyRatio, (SDL_AudioStream *, float));
+    CHECK_SDL3_FN(bool, SDL_FlushAudioStream, (SDL_AudioStream *));
 
     printf("SDL_INIT_VIDEO %llu\n", (unsigned long long)SDL_INIT_VIDEO);
+    printf("SDL_INIT_AUDIO %llu\n", (unsigned long long)SDL_INIT_AUDIO);
     printf("SDL_WINDOW_VULKAN %llu\n", (unsigned long long)SDL_WINDOW_VULKAN);
     printf("SDL_WINDOW_RESIZABLE %llu\n", (unsigned long long)SDL_WINDOW_RESIZABLE);
     printf("SDL_EVENT_QUIT %llu\n", (unsigned long long)SDL_EVENT_QUIT);
@@ -50,5 +67,16 @@ int main(void) {
     printf("offsetof_SDL_WindowEvent_windowID %zu\n", offsetof(SDL_WindowEvent, windowID));
     printf("offsetof_SDL_WindowEvent_data1 %zu\n", offsetof(SDL_WindowEvent, data1));
     printf("offsetof_SDL_WindowEvent_data2 %zu\n", offsetof(SDL_WindowEvent, data2));
+    printf("SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK %llu\n", (unsigned long long)SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK);
+    printf("SDL_AUDIO_U8 %llu\n", (unsigned long long)SDL_AUDIO_U8);
+    printf("SDL_AUDIO_S16 %llu\n", (unsigned long long)SDL_AUDIO_S16);
+    printf("SDL_AUDIO_S32 %llu\n", (unsigned long long)SDL_AUDIO_S32);
+    printf("SDL_AUDIO_F32 %llu\n", (unsigned long long)SDL_AUDIO_F32);
+    printf("sizeof_SDL_AudioSpec %zu\n", sizeof(SDL_AudioSpec));
+    printf("offsetof_SDL_AudioSpec_format %zu\n", offsetof(SDL_AudioSpec, format));
+    printf("offsetof_SDL_AudioSpec_channels %zu\n", offsetof(SDL_AudioSpec, channels));
+    printf("offsetof_SDL_AudioSpec_freq %zu\n", offsetof(SDL_AudioSpec, freq));
+    printf("sizeof_SDL_AudioDeviceID %zu\n", sizeof(SDL_AudioDeviceID));
+    printf("sizeof_SDL_AudioFormat %zu\n", sizeof(SDL_AudioFormat));
     return 0;
 }

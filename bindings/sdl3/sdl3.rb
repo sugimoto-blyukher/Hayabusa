@@ -4,8 +4,15 @@ require "ffi"
 module Hayabusa
   module SDL3
     INIT_VIDEO = 0x00000020
+    INIT_AUDIO = 0x00000010
     WINDOW_VULKAN = 0x10000000
     WINDOW_RESIZABLE = 0x00000020
+
+    AUDIO_DEVICE_DEFAULT_PLAYBACK = 0xFFFFFFFF
+    AUDIO_U8 = 0x0008
+    AUDIO_S16 = 0x8010
+    AUDIO_S32 = 0x8020
+    AUDIO_F32 = 0x8120
 
     EVENT_QUIT = 0x100
     EVENT_WINDOW_SHOWN = 0x202
@@ -21,6 +28,12 @@ module Hayabusa
     WINDOW_EVENT_WINDOW_ID_OFFSET = 16
     WINDOW_EVENT_DATA1_OFFSET = 20
     WINDOW_EVENT_DATA2_OFFSET = 24
+
+    class AudioSpec < FFI::Struct
+      layout :format, :uint32,
+             :channels, :int,
+             :freq, :int
+    end
 
     extend FFI::Library
     library_path = ENV["HAYABUSA_SDL3_LIBRARY"]
@@ -42,5 +55,23 @@ module Hayabusa
     attach_function :SDL_Vulkan_GetInstanceExtensions, [:pointer], :pointer
     attach_function :SDL_Vulkan_CreateSurface, [:pointer, :pointer, :pointer, :pointer], :bool
     attach_function :SDL_Vulkan_DestroySurface, [:pointer, :uint64, :pointer], :void
+
+    # Audio APIs (SDL 3.2.0+)
+    attach_function :SDL_OpenAudioDevice, [:uint32, :pointer], :uint32
+    attach_function :SDL_CloseAudioDevice, [:uint32], :void
+    attach_function :SDL_SetAudioDeviceGain, [:uint32, :float], :bool
+    attach_function :SDL_PauseAudioDevice, [:uint32], :bool
+    attach_function :SDL_ResumeAudioDevice, [:uint32], :bool
+    attach_function :SDL_CreateAudioStream, [:pointer, :pointer], :pointer
+    attach_function :SDL_DestroyAudioStream, [:pointer], :void
+    attach_function :SDL_BindAudioStream, [:uint32, :pointer], :bool
+    attach_function :SDL_UnbindAudioStream, [:pointer], :void
+    attach_function :SDL_PutAudioStreamData, [:pointer, :pointer, :int], :bool
+    attach_function :SDL_ClearAudioStream, [:pointer], :bool
+    attach_function :SDL_GetAudioStreamQueued, [:pointer], :int
+    attach_function :SDL_GetAudioStreamAvailable, [:pointer], :int
+    attach_function :SDL_SetAudioStreamGain, [:pointer, :float], :bool
+    attach_function :SDL_SetAudioStreamFrequencyRatio, [:pointer, :float], :bool
+    attach_function :SDL_FlushAudioStream, [:pointer], :bool
   end
 end
