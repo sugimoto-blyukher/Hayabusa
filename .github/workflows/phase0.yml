@@ -23,6 +23,7 @@ jobs:
           find bindings examples lib test tools -name '*.rb' -print0 | xargs -0 -n 1 ruby -c
           ruby tools/check_sdl3_abi.rb
           ruby tools/check_vulkan_abi.rb
+          ruby tools/compile_shaders.rb --check
           ruby tools/dxruby/reconcile_matrix.rb
           ruby tools/run_tests.rb
       - name: Probe SDL3 and Vulkan on X11 with lavapipe
@@ -41,6 +42,22 @@ jobs:
           fi
           if printf '%s\n' "$output" | grep -Eq 'Validation Error|VUID-'; then
             echo "Vulkan validation reported errors" >&2
+            exit 1
+          fi
+          set +e
+          triangle_output=$(xvfb-run -a ruby examples/phase1_triangle.rb --validation --frames 5 --resize-test 2>&1)
+          triangle_status=$?
+          set -e
+          printf '%s\n' "$triangle_output"
+          if [ "$triangle_status" -ne 0 ]; then
+            exit "$triangle_status"
+          fi
+          if printf '%s\n' "$triangle_output" | grep -Eq 'Validation Error|VUID-'; then
+            echo "Phase 1 Vulkan validation reported errors" >&2
+            exit 1
+          fi
+          if ! printf '%s\n' "$triangle_output" | grep -Eq 'Resizes: [1-9][0-9]*'; then
+            echo "Phase 1 resize test did not observe any resize event" >&2
             exit 1
           fi
   windows:
@@ -106,6 +123,8 @@ jobs:
           $env:PATH = "$(Split-Path $gccPath);$env:PATH"
           $env:CC = $gccPath
           bundle exec ruby tools/check_vulkan_abi.rb
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          bundle exec ruby tools/compile_shaders.rb --check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           bundle exec ruby tools/dxruby/reconcile_matrix.rb
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
