@@ -12,7 +12,11 @@
 bundle exec ruby -Ilib examples/phase4_dxruby.rb
 ```
 
-現時点では PNG 読み込み、色定数、画像操作、`Window.loop`、基本的な画像描画、終了要求の取得を実装中。画像の範囲外アクセスや例外、ブレンド結果、フレーム制御は参照版との照合が必要。JPEG・BMP、文字、Sprite、音声、キーボード・マウス・パッド入力などは未実装。
+サンプルでは矢印キーで移動方向を変えられる。Sprite が重なると回転する画像の透明度が変わる。マウス位置に円を描き、左ボタンを押すと内側が赤くなる。PNG 読み込み、画像操作、`Window.loop`、画像・図形描画、キーボード・マウス入力、Sprite の更新・描画・衝突判定を実装中。点、円、矩形、三角形、複数形状に対応し、円の非等方拡縮は未対応。JPEG・BMP、文字、音声、パッド入力、シェーダー、描画先の変更は未実装。
+
+マウスのホイールは SDL3 の縦方向の値を累積し、整数部分を返す。ボタン定数の数値、ホイールの単位、図形の境界ピクセルは参照版との比較が必要。
+
+キー定数は DirectInput の値を使い、SDL3 の物理キー番号から変換する。一部の特殊キー（`K_ABNT_C1`、`K_ABNT_C2`、`K_AT`、`K_AX`、`K_UNLABELED`、`K_COLON`、`K_STOP`、`K_CALCULATOR`、`K_UNDERLINE`、`K_MYCOMPUTER`、`K_MAIL`）は定数のみ定義。日本語配列やキーリピートの挙動は参照版との照合が必要。 [DirectInput 定数](https://github.com/microsoft/win32metadata/blob/main/generation/WinSDK/RecompiledIdlHeaders/um/dinput.h) [SDL3 スキャンコード](https://wiki.libsdl.org/SDL3/SDL_Scancode)
 
 ## 参照実行環境の候補
 
@@ -45,7 +49,7 @@ CSV マトリクスの書式検証は Linux / Windows のどちらでも単体�
 bundle exec ruby tools/dxruby/reconcile_matrix.rb
 ```
 
-32-bit Windows Ruby 2.6 + DXRuby 1.4.6 環境が準備できたら、公開 API の実測 JSON を採取し、CSV マトリクスと照合する（実機での採取・照合はまだ未実施）。
+自動テストでは Hayabusa の `require "dxruby"` から公開 API を取得し、マトリクスで実装済みとした項目の欠落を検出する。Windows 参照版との挙動比較は別途必要。32-bit Windows Ruby 2.6 + DXRuby 1.4.6 環境が準備できたら、公開 API の実測 JSON を採取し、CSV マトリクスと照合する（実機での採取・照合はまだ未実施）。
 
 ```powershell
 ruby tools/dxruby/dump_runtime_api.rb --output dxruby-1.4.6-runtime.json

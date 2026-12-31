@@ -21,13 +21,32 @@ module Hayabusa
     EVENT_WINDOW_PIXEL_SIZE_CHANGED = 0x207
     EVENT_WINDOW_MINIMIZED = 0x209
     EVENT_WINDOW_RESTORED = 0x20B
+    EVENT_WINDOW_FOCUS_LOST = 0x20F
     EVENT_WINDOW_CLOSE_REQUESTED = 0x210
+    EVENT_KEY_DOWN = 0x300
+    EVENT_KEY_UP = 0x301
+    EVENT_MOUSE_MOTION = 0x400
+    EVENT_MOUSE_BUTTON_DOWN = 0x401
+    EVENT_MOUSE_BUTTON_UP = 0x402
+    EVENT_MOUSE_WHEEL = 0x403
+    MOUSE_MOTION_X_OFFSET = 28
+    MOUSE_MOTION_Y_OFFSET = 32
+    MOUSE_BUTTON_OFFSET = 24
+    MOUSE_BUTTON_X_OFFSET = 28
+    MOUSE_BUTTON_Y_OFFSET = 32
+    MOUSE_WHEEL_Y_OFFSET = 28
+    MOUSE_WHEEL_DIRECTION_OFFSET = 32
+    MOUSE_WHEEL_MOUSE_X_OFFSET = 36
+    MOUSE_WHEEL_MOUSE_Y_OFFSET = 40
+    MOUSE_WHEEL_FLIPPED = 1
 
     EVENT_SIZE = 128
     WINDOW_EVENT_TYPE_OFFSET = 0
     WINDOW_EVENT_WINDOW_ID_OFFSET = 16
     WINDOW_EVENT_DATA1_OFFSET = 20
     WINDOW_EVENT_DATA2_OFFSET = 24
+    KEY_EVENT_SCANCODE_OFFSET = 24
+    KEY_EVENT_REPEAT_OFFSET = 37
 
     class AudioSpec < FFI::Struct
       layout :format, :uint32,
@@ -49,6 +68,9 @@ module Hayabusa
     attach_function :SDL_GetWindowSizeInPixels, [:pointer, :pointer, :pointer], :bool
     attach_function :SDL_SetWindowSize, [:pointer, :int, :int], :bool
     attach_function :SDL_PollEvent, [:pointer], :bool
+    attach_function :SDL_WarpMouseInWindow, [:pointer, :float, :float], :void
+    attach_function :SDL_ShowCursor, [], :bool
+    attach_function :SDL_HideCursor, [], :bool
     attach_function :SDL_Vulkan_LoadLibrary, [:string], :bool
     attach_function :SDL_Vulkan_UnloadLibrary, [], :void
     attach_function :SDL_Vulkan_GetVkGetInstanceProcAddr, [], :pointer

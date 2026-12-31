@@ -131,54 +131,54 @@ SoundEffect,method,"add(wave_type=WAVE_RECT, resolution=1000) { }",unimplemented
 SoundEffect,method,play,unimplemented,class_SoundEffect.doxme:41
 SoundEffect,method,stop,unimplemented,class_SoundEffect.doxme:47
 SoundEffect,method,save(path),unimplemented,class_SoundEffect.doxme:51
-unqualified,class,Sprite,unimplemented,class_Sprite.doxme:2
-Sprite,method,"self.new(x=0, y=0, image=nil) -> Sprite",unimplemented,class_Sprite.doxme:22
-Sprite,method,"self.check(o, d, shot=:shot, hit=:hit) -> bool",unimplemented,class_Sprite.doxme:31
-Sprite,method,self.update(ary),unimplemented,class_Sprite.doxme:53
-Sprite,method,self.draw(ary),unimplemented,class_Sprite.doxme:61
-Sprite,method,self.clean(ary),unimplemented,class_Sprite.doxme:68
-Sprite,method,draw,unimplemented,class_Sprite.doxme:73
-Sprite,method,===(sprite) -> bool,unimplemented,class_Sprite.doxme:77
-Sprite,method,check(sprite) -> Array,unimplemented,class_Sprite.doxme:83
-Sprite,method,x -> Integer,unimplemented,class_Sprite.doxme:89
-Sprite,method,x=(pos),unimplemented,class_Sprite.doxme:93
-Sprite,method,y -> Integer,unimplemented,class_Sprite.doxme:98
-Sprite,method,y=(pos),unimplemented,class_Sprite.doxme:102
-Sprite,method,z -> Integer|Float,unimplemented,class_Sprite.doxme:107
-Sprite,method,z=(val),unimplemented,class_Sprite.doxme:111
-Sprite,method,angle -> Integer,unimplemented,class_Sprite.doxme:116
-Sprite,method,angle=(val),unimplemented,class_Sprite.doxme:121
-Sprite,method,scale_x -> Float,unimplemented,class_Sprite.doxme:127
-Sprite,method,scale_x=(val),unimplemented,class_Sprite.doxme:132
-Sprite,method,scale_y -> Float,unimplemented,class_Sprite.doxme:139
-Sprite,method,scale_y=(val),unimplemented,class_Sprite.doxme:144
-Sprite,method,center_x -> Integer,unimplemented,class_Sprite.doxme:151
-Sprite,method,center_x=(pos),unimplemented,class_Sprite.doxme:156
-Sprite,method,center_y -> Integer,unimplemented,class_Sprite.doxme:161
-Sprite,method,center_y=(pos),unimplemented,class_Sprite.doxme:166
-Sprite,method,alpha -> Integer,unimplemented,class_Sprite.doxme:171
-Sprite,method,alpha=(val),unimplemented,class_Sprite.doxme:176
-Sprite,method,blend -> Symbol,unimplemented,class_Sprite.doxme:183
-Sprite,method,blend=(val),unimplemented,class_Sprite.doxme:188
+unqualified,class,Sprite,implemented,class_Sprite.doxme:2
+Sprite,method,"self.new(x=0, y=0, image=nil) -> Sprite",tested,class_Sprite.doxme:22
+Sprite,method,"self.check(o, d, shot=:shot, hit=:hit) -> bool",tested,class_Sprite.doxme:31
+Sprite,method,self.update(ary),tested,class_Sprite.doxme:53
+Sprite,method,self.draw(ary),tested,class_Sprite.doxme:61
+Sprite,method,self.clean(ary),tested,class_Sprite.doxme:68
+Sprite,method,draw,tested,class_Sprite.doxme:73
+Sprite,method,===(sprite) -> bool,tested,class_Sprite.doxme:77
+Sprite,method,check(sprite) -> Array,tested,class_Sprite.doxme:83
+Sprite,method,x -> Integer,tested,class_Sprite.doxme:89
+Sprite,method,x=(pos),tested,class_Sprite.doxme:93
+Sprite,method,y -> Integer,tested,class_Sprite.doxme:98
+Sprite,method,y=(pos),tested,class_Sprite.doxme:102
+Sprite,method,z -> Integer|Float,tested,class_Sprite.doxme:107
+Sprite,method,z=(val),tested,class_Sprite.doxme:111
+Sprite,method,angle -> Integer,tested,class_Sprite.doxme:116
+Sprite,method,angle=(val),tested,class_Sprite.doxme:121
+Sprite,method,scale_x -> Float,tested,class_Sprite.doxme:127
+Sprite,method,scale_x=(val),tested,class_Sprite.doxme:132
+Sprite,method,scale_y -> Float,implemented,class_Sprite.doxme:139
+Sprite,method,scale_y=(val),implemented,class_Sprite.doxme:144
+Sprite,method,center_x -> Integer,tested,class_Sprite.doxme:151
+Sprite,method,center_x=(pos),implemented,class_Sprite.doxme:156
+Sprite,method,center_y -> Integer,tested,class_Sprite.doxme:161
+Sprite,method,center_y=(pos),implemented,class_Sprite.doxme:166
+Sprite,method,alpha -> Integer,tested,class_Sprite.doxme:171
+Sprite,method,alpha=(val),tested,class_Sprite.doxme:176
+Sprite,method,blend -> Symbol,implemented,class_Sprite.doxme:183
+Sprite,method,blend=(val),implemented,class_Sprite.doxme:188
 Sprite,method,shader -> Shader,unimplemented,class_Sprite.doxme:198
 Sprite,method,shader=(val),unimplemented,class_Sprite.doxme:203
-Sprite,method,image -> Image|RenderTarget,unimplemented,class_Sprite.doxme:208
-Sprite,method,image=(image),unimplemented,class_Sprite.doxme:212
+Sprite,method,image -> Image|RenderTarget,tested,class_Sprite.doxme:208
+Sprite,method,image=(image),tested,class_Sprite.doxme:212
 Sprite,method,target -> RenderTarget|nil,unimplemented,class_Sprite.doxme:216
 Sprite,method,target=(val),unimplemented,class_Sprite.doxme:221
-Sprite,method,collision,unimplemented,class_Sprite.doxme:227
-Sprite,method,collision=(val),unimplemented,class_Sprite.doxme:234
-Sprite,method,collision_enable -> bool,unimplemented,class_Sprite.doxme:245
-Sprite,method,collision_enable=(val),unimplemented,class_Sprite.doxme:250
-Sprite,method,collision_sync -> bool,unimplemented,class_Sprite.doxme:255
-Sprite,method,collision_sync=(val),unimplemented,class_Sprite.doxme:261
-Sprite,method,visible -> bool,unimplemented,class_Sprite.doxme:267
-Sprite,method,visible=(val),unimplemented,class_Sprite.doxme:272
-Sprite,method,vanish,unimplemented,class_Sprite.doxme:278
-Sprite,method,vanished? -> bool,unimplemented,class_Sprite.doxme:283
-Sprite,method,param_hash -> Hash,unimplemented,class_Sprite.doxme:289
-Sprite,method,offset_sync -> bool,unimplemented,class_Sprite.doxme:293
-Sprite,method,offset_sync=(val),unimplemented,class_Sprite.doxme:298
+Sprite,method,collision,tested,class_Sprite.doxme:227
+Sprite,method,collision=(val),tested,class_Sprite.doxme:234
+Sprite,method,collision_enable -> bool,tested,class_Sprite.doxme:245
+Sprite,method,collision_enable=(val),tested,class_Sprite.doxme:250
+Sprite,method,collision_sync -> bool,tested,class_Sprite.doxme:255
+Sprite,method,collision_sync=(val),tested,class_Sprite.doxme:261
+Sprite,method,visible -> bool,tested,class_Sprite.doxme:267
+Sprite,method,visible=(val),tested,class_Sprite.doxme:272
+Sprite,method,vanish,tested,class_Sprite.doxme:278
+Sprite,method,vanished? -> bool,tested,class_Sprite.doxme:283
+Sprite,method,param_hash -> Hash,tested,class_Sprite.doxme:289
+Sprite,method,offset_sync -> bool,tested,class_Sprite.doxme:293
+Sprite,method,offset_sync=(val),tested,class_Sprite.doxme:298
 unqualified,constant,C_BLACK,implemented,constant_color.md:11
 unqualified,constant,C_RED,implemented,constant_color.md:12
 unqualified,constant,C_GREEN,implemented,constant_color.md:13
@@ -188,171 +188,171 @@ unqualified,constant,C_CYAN,implemented,constant_color.md:16
 unqualified,constant,C_MAGENTA,implemented,constant_color.md:17
 unqualified,constant,C_WHITE,implemented,constant_color.md:18
 unqualified,constant,C_DEFAULT,implemented,constant_color.md:19
-unqualified,constant,K_ESCAPE,unimplemented,constant_keycode.md:8
-unqualified,constant,K_1,unimplemented,constant_keycode.md:9
-unqualified,constant,K_2,unimplemented,constant_keycode.md:10
-unqualified,constant,K_3,unimplemented,constant_keycode.md:11
-unqualified,constant,K_4,unimplemented,constant_keycode.md:12
-unqualified,constant,K_5,unimplemented,constant_keycode.md:13
-unqualified,constant,K_6,unimplemented,constant_keycode.md:14
-unqualified,constant,K_7,unimplemented,constant_keycode.md:15
-unqualified,constant,K_8,unimplemented,constant_keycode.md:16
-unqualified,constant,K_9,unimplemented,constant_keycode.md:17
-unqualified,constant,K_0,unimplemented,constant_keycode.md:18
-unqualified,constant,K_MINUS,unimplemented,constant_keycode.md:19
-unqualified,constant,K_EQUALS,unimplemented,constant_keycode.md:20
-unqualified,constant,K_BACK,unimplemented,constant_keycode.md:21
-unqualified,constant,K_TAB,unimplemented,constant_keycode.md:22
-unqualified,constant,K_Q,unimplemented,constant_keycode.md:23
-unqualified,constant,K_W,unimplemented,constant_keycode.md:24
-unqualified,constant,K_E,unimplemented,constant_keycode.md:25
-unqualified,constant,K_R,unimplemented,constant_keycode.md:26
-unqualified,constant,K_T,unimplemented,constant_keycode.md:27
-unqualified,constant,K_Y,unimplemented,constant_keycode.md:28
-unqualified,constant,K_U,unimplemented,constant_keycode.md:29
-unqualified,constant,K_I,unimplemented,constant_keycode.md:30
-unqualified,constant,K_O,unimplemented,constant_keycode.md:31
-unqualified,constant,K_P,unimplemented,constant_keycode.md:32
-unqualified,constant,K_LBRACKET,unimplemented,constant_keycode.md:33
-unqualified,constant,K_RBRACKET,unimplemented,constant_keycode.md:34
-unqualified,constant,K_RETURN,unimplemented,constant_keycode.md:35
-unqualified,constant,K_LCONTROL,unimplemented,constant_keycode.md:36
-unqualified,constant,K_A,unimplemented,constant_keycode.md:37
-unqualified,constant,K_S,unimplemented,constant_keycode.md:38
-unqualified,constant,K_D,unimplemented,constant_keycode.md:39
-unqualified,constant,K_F,unimplemented,constant_keycode.md:40
-unqualified,constant,K_G,unimplemented,constant_keycode.md:41
-unqualified,constant,K_H,unimplemented,constant_keycode.md:42
-unqualified,constant,K_J,unimplemented,constant_keycode.md:43
-unqualified,constant,K_K,unimplemented,constant_keycode.md:44
-unqualified,constant,K_L,unimplemented,constant_keycode.md:45
-unqualified,constant,K_SEMICOLON,unimplemented,constant_keycode.md:46
-unqualified,constant,K_APOSTROPHE,unimplemented,constant_keycode.md:47
-unqualified,constant,K_GRAVE,unimplemented,constant_keycode.md:48
-unqualified,constant,K_LSHIFT,unimplemented,constant_keycode.md:49
-unqualified,constant,K_BACKSLASH,unimplemented,constant_keycode.md:50
-unqualified,constant,K_Z,unimplemented,constant_keycode.md:51
-unqualified,constant,K_X,unimplemented,constant_keycode.md:52
-unqualified,constant,K_C,unimplemented,constant_keycode.md:53
-unqualified,constant,K_V,unimplemented,constant_keycode.md:54
-unqualified,constant,K_B,unimplemented,constant_keycode.md:55
-unqualified,constant,K_N,unimplemented,constant_keycode.md:56
-unqualified,constant,K_M,unimplemented,constant_keycode.md:57
-unqualified,constant,K_COMMA,unimplemented,constant_keycode.md:58
-unqualified,constant,K_PERIOD,unimplemented,constant_keycode.md:59
-unqualified,constant,K_SLASH,unimplemented,constant_keycode.md:60
-unqualified,constant,K_RSHIFT,unimplemented,constant_keycode.md:61
-unqualified,constant,K_MULTIPLY,unimplemented,constant_keycode.md:62
-unqualified,constant,K_LMENU,unimplemented,constant_keycode.md:63
-unqualified,constant,K_SPACE,unimplemented,constant_keycode.md:64
-unqualified,constant,K_CAPITAL,unimplemented,constant_keycode.md:65
-unqualified,constant,K_F1,unimplemented,constant_keycode.md:66
-unqualified,constant,K_F2,unimplemented,constant_keycode.md:67
-unqualified,constant,K_F3,unimplemented,constant_keycode.md:68
-unqualified,constant,K_F4,unimplemented,constant_keycode.md:69
-unqualified,constant,K_F5,unimplemented,constant_keycode.md:70
-unqualified,constant,K_F6,unimplemented,constant_keycode.md:71
-unqualified,constant,K_F7,unimplemented,constant_keycode.md:72
-unqualified,constant,K_F8,unimplemented,constant_keycode.md:73
-unqualified,constant,K_F9,unimplemented,constant_keycode.md:74
-unqualified,constant,K_F10,unimplemented,constant_keycode.md:75
-unqualified,constant,K_NUMLOCK,unimplemented,constant_keycode.md:76
-unqualified,constant,K_SCROLL,unimplemented,constant_keycode.md:77
-unqualified,constant,K_NUMPAD7,unimplemented,constant_keycode.md:78
-unqualified,constant,K_NUMPAD8,unimplemented,constant_keycode.md:79
-unqualified,constant,K_NUMPAD9,unimplemented,constant_keycode.md:80
-unqualified,constant,K_SUBTRACT,unimplemented,constant_keycode.md:81
-unqualified,constant,K_NUMPAD4,unimplemented,constant_keycode.md:82
-unqualified,constant,K_NUMPAD5,unimplemented,constant_keycode.md:83
-unqualified,constant,K_NUMPAD6,unimplemented,constant_keycode.md:84
-unqualified,constant,K_ADD,unimplemented,constant_keycode.md:85
-unqualified,constant,K_NUMPAD1,unimplemented,constant_keycode.md:86
-unqualified,constant,K_NUMPAD2,unimplemented,constant_keycode.md:87
-unqualified,constant,K_NUMPAD3,unimplemented,constant_keycode.md:88
-unqualified,constant,K_NUMPAD0,unimplemented,constant_keycode.md:89
-unqualified,constant,K_DECIMAL,unimplemented,constant_keycode.md:90
-unqualified,constant,K_OEM_102,unimplemented,constant_keycode.md:91
-unqualified,constant,K_F11,unimplemented,constant_keycode.md:92
-unqualified,constant,K_F12,unimplemented,constant_keycode.md:93
-unqualified,constant,K_F13,unimplemented,constant_keycode.md:94
-unqualified,constant,K_F14,unimplemented,constant_keycode.md:95
-unqualified,constant,K_F15,unimplemented,constant_keycode.md:96
-unqualified,constant,K_KANA,unimplemented,constant_keycode.md:97
-unqualified,constant,K_ABNT_C1,unimplemented,constant_keycode.md:98
-unqualified,constant,K_CONVERT,unimplemented,constant_keycode.md:99
-unqualified,constant,K_NOCONVERT,unimplemented,constant_keycode.md:100
-unqualified,constant,K_YEN,unimplemented,constant_keycode.md:101
-unqualified,constant,K_ABNT_C2,unimplemented,constant_keycode.md:102
-unqualified,constant,K_NUMPADEQUALS,unimplemented,constant_keycode.md:103
-unqualified,constant,K_PREVTRACK,unimplemented,constant_keycode.md:104
-unqualified,constant,K_AT,unimplemented,constant_keycode.md:105
-unqualified,constant,K_COLON,unimplemented,constant_keycode.md:106
-unqualified,constant,K_UNDERLINE,unimplemented,constant_keycode.md:107
-unqualified,constant,K_KANJI,unimplemented,constant_keycode.md:108
-unqualified,constant,K_STOP,unimplemented,constant_keycode.md:109
-unqualified,constant,K_AX,unimplemented,constant_keycode.md:110
-unqualified,constant,K_UNLABELED,unimplemented,constant_keycode.md:111
-unqualified,constant,K_NEXTTRACK,unimplemented,constant_keycode.md:112
-unqualified,constant,K_NUMPADENTER,unimplemented,constant_keycode.md:113
-unqualified,constant,K_RCONTROL,unimplemented,constant_keycode.md:114
-unqualified,constant,K_MUTE,unimplemented,constant_keycode.md:115
-unqualified,constant,K_CALCULATOR,unimplemented,constant_keycode.md:116
-unqualified,constant,K_PLAYPAUSE,unimplemented,constant_keycode.md:117
-unqualified,constant,K_MEDIASTOP,unimplemented,constant_keycode.md:118
-unqualified,constant,K_VOLUMEDOWN,unimplemented,constant_keycode.md:119
-unqualified,constant,K_VOLUMEUP,unimplemented,constant_keycode.md:120
-unqualified,constant,K_WEBHOME,unimplemented,constant_keycode.md:121
-unqualified,constant,K_NUMPADCOMMA,unimplemented,constant_keycode.md:122
-unqualified,constant,K_DIVIDE,unimplemented,constant_keycode.md:123
-unqualified,constant,K_SYSRQ,unimplemented,constant_keycode.md:124
-unqualified,constant,K_RMENU,unimplemented,constant_keycode.md:125
-unqualified,constant,K_PAUSE,unimplemented,constant_keycode.md:126
-unqualified,constant,K_HOME,unimplemented,constant_keycode.md:127
-unqualified,constant,K_UP,unimplemented,constant_keycode.md:128
-unqualified,constant,K_PRIOR,unimplemented,constant_keycode.md:129
-unqualified,constant,K_LEFT,unimplemented,constant_keycode.md:130
-unqualified,constant,K_RIGHT,unimplemented,constant_keycode.md:131
-unqualified,constant,K_END,unimplemented,constant_keycode.md:132
-unqualified,constant,K_DOWN,unimplemented,constant_keycode.md:133
-unqualified,constant,K_NEXT,unimplemented,constant_keycode.md:134
-unqualified,constant,K_INSERT,unimplemented,constant_keycode.md:135
-unqualified,constant,K_DELETE,unimplemented,constant_keycode.md:136
-unqualified,constant,K_LWIN,unimplemented,constant_keycode.md:137
-unqualified,constant,K_RWIN,unimplemented,constant_keycode.md:138
-unqualified,constant,K_APPS,unimplemented,constant_keycode.md:139
-unqualified,constant,K_POWER,unimplemented,constant_keycode.md:140
-unqualified,constant,K_SLEEP,unimplemented,constant_keycode.md:141
-unqualified,constant,K_WAKE,unimplemented,constant_keycode.md:142
-unqualified,constant,K_WEBSEARCH,unimplemented,constant_keycode.md:143
-unqualified,constant,K_WEBFAVORITES,unimplemented,constant_keycode.md:144
-unqualified,constant,K_WEBREFRESH,unimplemented,constant_keycode.md:145
-unqualified,constant,K_WEBSTOP,unimplemented,constant_keycode.md:146
-unqualified,constant,K_WEBFORWARD,unimplemented,constant_keycode.md:147
-unqualified,constant,K_WEBBACK,unimplemented,constant_keycode.md:148
-unqualified,constant,K_MYCOMPUTER,unimplemented,constant_keycode.md:149
-unqualified,constant,K_MAIL,unimplemented,constant_keycode.md:150
-unqualified,constant,K_MEDIASELECT,unimplemented,constant_keycode.md:151
-unqualified,constant,K_BACKSPACE,unimplemented,constant_keycode.md:152
-unqualified,constant,K_NUMPADSTAR,unimplemented,constant_keycode.md:153
-unqualified,constant,K_LALT,unimplemented,constant_keycode.md:154
-unqualified,constant,K_CAPSLOCK,unimplemented,constant_keycode.md:155
-unqualified,constant,K_NUMPADMINUS,unimplemented,constant_keycode.md:156
-unqualified,constant,K_NUMPADPLUS,unimplemented,constant_keycode.md:157
-unqualified,constant,K_NUMPADPERIOD,unimplemented,constant_keycode.md:158
-unqualified,constant,K_NUMPADSLASH,unimplemented,constant_keycode.md:159
-unqualified,constant,K_RALT,unimplemented,constant_keycode.md:160
-unqualified,constant,K_UPARROW,unimplemented,constant_keycode.md:161
-unqualified,constant,K_PGUP,unimplemented,constant_keycode.md:162
-unqualified,constant,K_LEFTARROW,unimplemented,constant_keycode.md:163
-unqualified,constant,K_RIGHTARROW,unimplemented,constant_keycode.md:164
-unqualified,constant,K_DOWNARROW,unimplemented,constant_keycode.md:165
-unqualified,constant,K_PGDN,unimplemented,constant_keycode.md:166
+unqualified,constant,K_ESCAPE,implemented,constant_keycode.md:8
+unqualified,constant,K_1,implemented,constant_keycode.md:9
+unqualified,constant,K_2,implemented,constant_keycode.md:10
+unqualified,constant,K_3,implemented,constant_keycode.md:11
+unqualified,constant,K_4,implemented,constant_keycode.md:12
+unqualified,constant,K_5,implemented,constant_keycode.md:13
+unqualified,constant,K_6,implemented,constant_keycode.md:14
+unqualified,constant,K_7,implemented,constant_keycode.md:15
+unqualified,constant,K_8,implemented,constant_keycode.md:16
+unqualified,constant,K_9,implemented,constant_keycode.md:17
+unqualified,constant,K_0,implemented,constant_keycode.md:18
+unqualified,constant,K_MINUS,implemented,constant_keycode.md:19
+unqualified,constant,K_EQUALS,implemented,constant_keycode.md:20
+unqualified,constant,K_BACK,implemented,constant_keycode.md:21
+unqualified,constant,K_TAB,implemented,constant_keycode.md:22
+unqualified,constant,K_Q,implemented,constant_keycode.md:23
+unqualified,constant,K_W,implemented,constant_keycode.md:24
+unqualified,constant,K_E,implemented,constant_keycode.md:25
+unqualified,constant,K_R,implemented,constant_keycode.md:26
+unqualified,constant,K_T,implemented,constant_keycode.md:27
+unqualified,constant,K_Y,implemented,constant_keycode.md:28
+unqualified,constant,K_U,implemented,constant_keycode.md:29
+unqualified,constant,K_I,implemented,constant_keycode.md:30
+unqualified,constant,K_O,implemented,constant_keycode.md:31
+unqualified,constant,K_P,implemented,constant_keycode.md:32
+unqualified,constant,K_LBRACKET,implemented,constant_keycode.md:33
+unqualified,constant,K_RBRACKET,implemented,constant_keycode.md:34
+unqualified,constant,K_RETURN,implemented,constant_keycode.md:35
+unqualified,constant,K_LCONTROL,implemented,constant_keycode.md:36
+unqualified,constant,K_A,implemented,constant_keycode.md:37
+unqualified,constant,K_S,implemented,constant_keycode.md:38
+unqualified,constant,K_D,implemented,constant_keycode.md:39
+unqualified,constant,K_F,implemented,constant_keycode.md:40
+unqualified,constant,K_G,implemented,constant_keycode.md:41
+unqualified,constant,K_H,implemented,constant_keycode.md:42
+unqualified,constant,K_J,implemented,constant_keycode.md:43
+unqualified,constant,K_K,implemented,constant_keycode.md:44
+unqualified,constant,K_L,implemented,constant_keycode.md:45
+unqualified,constant,K_SEMICOLON,implemented,constant_keycode.md:46
+unqualified,constant,K_APOSTROPHE,implemented,constant_keycode.md:47
+unqualified,constant,K_GRAVE,implemented,constant_keycode.md:48
+unqualified,constant,K_LSHIFT,implemented,constant_keycode.md:49
+unqualified,constant,K_BACKSLASH,implemented,constant_keycode.md:50
+unqualified,constant,K_Z,implemented,constant_keycode.md:51
+unqualified,constant,K_X,implemented,constant_keycode.md:52
+unqualified,constant,K_C,implemented,constant_keycode.md:53
+unqualified,constant,K_V,implemented,constant_keycode.md:54
+unqualified,constant,K_B,implemented,constant_keycode.md:55
+unqualified,constant,K_N,implemented,constant_keycode.md:56
+unqualified,constant,K_M,implemented,constant_keycode.md:57
+unqualified,constant,K_COMMA,implemented,constant_keycode.md:58
+unqualified,constant,K_PERIOD,implemented,constant_keycode.md:59
+unqualified,constant,K_SLASH,implemented,constant_keycode.md:60
+unqualified,constant,K_RSHIFT,implemented,constant_keycode.md:61
+unqualified,constant,K_MULTIPLY,implemented,constant_keycode.md:62
+unqualified,constant,K_LMENU,implemented,constant_keycode.md:63
+unqualified,constant,K_SPACE,implemented,constant_keycode.md:64
+unqualified,constant,K_CAPITAL,implemented,constant_keycode.md:65
+unqualified,constant,K_F1,implemented,constant_keycode.md:66
+unqualified,constant,K_F2,implemented,constant_keycode.md:67
+unqualified,constant,K_F3,implemented,constant_keycode.md:68
+unqualified,constant,K_F4,implemented,constant_keycode.md:69
+unqualified,constant,K_F5,implemented,constant_keycode.md:70
+unqualified,constant,K_F6,implemented,constant_keycode.md:71
+unqualified,constant,K_F7,implemented,constant_keycode.md:72
+unqualified,constant,K_F8,implemented,constant_keycode.md:73
+unqualified,constant,K_F9,implemented,constant_keycode.md:74
+unqualified,constant,K_F10,implemented,constant_keycode.md:75
+unqualified,constant,K_NUMLOCK,implemented,constant_keycode.md:76
+unqualified,constant,K_SCROLL,implemented,constant_keycode.md:77
+unqualified,constant,K_NUMPAD7,implemented,constant_keycode.md:78
+unqualified,constant,K_NUMPAD8,implemented,constant_keycode.md:79
+unqualified,constant,K_NUMPAD9,implemented,constant_keycode.md:80
+unqualified,constant,K_SUBTRACT,implemented,constant_keycode.md:81
+unqualified,constant,K_NUMPAD4,implemented,constant_keycode.md:82
+unqualified,constant,K_NUMPAD5,implemented,constant_keycode.md:83
+unqualified,constant,K_NUMPAD6,implemented,constant_keycode.md:84
+unqualified,constant,K_ADD,implemented,constant_keycode.md:85
+unqualified,constant,K_NUMPAD1,implemented,constant_keycode.md:86
+unqualified,constant,K_NUMPAD2,implemented,constant_keycode.md:87
+unqualified,constant,K_NUMPAD3,implemented,constant_keycode.md:88
+unqualified,constant,K_NUMPAD0,implemented,constant_keycode.md:89
+unqualified,constant,K_DECIMAL,implemented,constant_keycode.md:90
+unqualified,constant,K_OEM_102,implemented,constant_keycode.md:91
+unqualified,constant,K_F11,implemented,constant_keycode.md:92
+unqualified,constant,K_F12,implemented,constant_keycode.md:93
+unqualified,constant,K_F13,implemented,constant_keycode.md:94
+unqualified,constant,K_F14,implemented,constant_keycode.md:95
+unqualified,constant,K_F15,implemented,constant_keycode.md:96
+unqualified,constant,K_KANA,implemented,constant_keycode.md:97
+unqualified,constant,K_ABNT_C1,implemented,constant_keycode.md:98
+unqualified,constant,K_CONVERT,implemented,constant_keycode.md:99
+unqualified,constant,K_NOCONVERT,implemented,constant_keycode.md:100
+unqualified,constant,K_YEN,implemented,constant_keycode.md:101
+unqualified,constant,K_ABNT_C2,implemented,constant_keycode.md:102
+unqualified,constant,K_NUMPADEQUALS,implemented,constant_keycode.md:103
+unqualified,constant,K_PREVTRACK,implemented,constant_keycode.md:104
+unqualified,constant,K_AT,implemented,constant_keycode.md:105
+unqualified,constant,K_COLON,implemented,constant_keycode.md:106
+unqualified,constant,K_UNDERLINE,implemented,constant_keycode.md:107
+unqualified,constant,K_KANJI,implemented,constant_keycode.md:108
+unqualified,constant,K_STOP,implemented,constant_keycode.md:109
+unqualified,constant,K_AX,implemented,constant_keycode.md:110
+unqualified,constant,K_UNLABELED,implemented,constant_keycode.md:111
+unqualified,constant,K_NEXTTRACK,implemented,constant_keycode.md:112
+unqualified,constant,K_NUMPADENTER,implemented,constant_keycode.md:113
+unqualified,constant,K_RCONTROL,implemented,constant_keycode.md:114
+unqualified,constant,K_MUTE,implemented,constant_keycode.md:115
+unqualified,constant,K_CALCULATOR,implemented,constant_keycode.md:116
+unqualified,constant,K_PLAYPAUSE,implemented,constant_keycode.md:117
+unqualified,constant,K_MEDIASTOP,implemented,constant_keycode.md:118
+unqualified,constant,K_VOLUMEDOWN,implemented,constant_keycode.md:119
+unqualified,constant,K_VOLUMEUP,implemented,constant_keycode.md:120
+unqualified,constant,K_WEBHOME,implemented,constant_keycode.md:121
+unqualified,constant,K_NUMPADCOMMA,implemented,constant_keycode.md:122
+unqualified,constant,K_DIVIDE,implemented,constant_keycode.md:123
+unqualified,constant,K_SYSRQ,implemented,constant_keycode.md:124
+unqualified,constant,K_RMENU,implemented,constant_keycode.md:125
+unqualified,constant,K_PAUSE,implemented,constant_keycode.md:126
+unqualified,constant,K_HOME,implemented,constant_keycode.md:127
+unqualified,constant,K_UP,implemented,constant_keycode.md:128
+unqualified,constant,K_PRIOR,implemented,constant_keycode.md:129
+unqualified,constant,K_LEFT,implemented,constant_keycode.md:130
+unqualified,constant,K_RIGHT,implemented,constant_keycode.md:131
+unqualified,constant,K_END,implemented,constant_keycode.md:132
+unqualified,constant,K_DOWN,implemented,constant_keycode.md:133
+unqualified,constant,K_NEXT,implemented,constant_keycode.md:134
+unqualified,constant,K_INSERT,implemented,constant_keycode.md:135
+unqualified,constant,K_DELETE,implemented,constant_keycode.md:136
+unqualified,constant,K_LWIN,implemented,constant_keycode.md:137
+unqualified,constant,K_RWIN,implemented,constant_keycode.md:138
+unqualified,constant,K_APPS,implemented,constant_keycode.md:139
+unqualified,constant,K_POWER,implemented,constant_keycode.md:140
+unqualified,constant,K_SLEEP,implemented,constant_keycode.md:141
+unqualified,constant,K_WAKE,implemented,constant_keycode.md:142
+unqualified,constant,K_WEBSEARCH,implemented,constant_keycode.md:143
+unqualified,constant,K_WEBFAVORITES,implemented,constant_keycode.md:144
+unqualified,constant,K_WEBREFRESH,implemented,constant_keycode.md:145
+unqualified,constant,K_WEBSTOP,implemented,constant_keycode.md:146
+unqualified,constant,K_WEBFORWARD,implemented,constant_keycode.md:147
+unqualified,constant,K_WEBBACK,implemented,constant_keycode.md:148
+unqualified,constant,K_MYCOMPUTER,implemented,constant_keycode.md:149
+unqualified,constant,K_MAIL,implemented,constant_keycode.md:150
+unqualified,constant,K_MEDIASELECT,implemented,constant_keycode.md:151
+unqualified,constant,K_BACKSPACE,implemented,constant_keycode.md:152
+unqualified,constant,K_NUMPADSTAR,implemented,constant_keycode.md:153
+unqualified,constant,K_LALT,implemented,constant_keycode.md:154
+unqualified,constant,K_CAPSLOCK,implemented,constant_keycode.md:155
+unqualified,constant,K_NUMPADMINUS,implemented,constant_keycode.md:156
+unqualified,constant,K_NUMPADPLUS,implemented,constant_keycode.md:157
+unqualified,constant,K_NUMPADPERIOD,implemented,constant_keycode.md:158
+unqualified,constant,K_NUMPADSLASH,implemented,constant_keycode.md:159
+unqualified,constant,K_RALT,implemented,constant_keycode.md:160
+unqualified,constant,K_UPARROW,implemented,constant_keycode.md:161
+unqualified,constant,K_PGUP,implemented,constant_keycode.md:162
+unqualified,constant,K_LEFTARROW,implemented,constant_keycode.md:163
+unqualified,constant,K_RIGHTARROW,implemented,constant_keycode.md:164
+unqualified,constant,K_DOWNARROW,implemented,constant_keycode.md:165
+unqualified,constant,K_PGDN,implemented,constant_keycode.md:166
 unqualified,module,Input,implemented,module_Input.doxme:2
-Input,method,self.x(pad_number=0) -> Integer,unimplemented,module_Input.doxme:5
-Input,method,self.y(pad_number=0) -> Integer,unimplemented,module_Input.doxme:11
-Input,method,self.key_down?(key_code) -> bool,unimplemented,module_Input.doxme:16
-Input,method,self.key_push?(key_code) -> bool,unimplemented,module_Input.doxme:42
-Input,method,self.key_release?(key_code) -> bool,unimplemented,module_Input.doxme:48
+Input,method,self.x(pad_number=0) -> Integer,tested,module_Input.doxme:5
+Input,method,self.y(pad_number=0) -> Integer,tested,module_Input.doxme:11
+Input,method,self.key_down?(key_code) -> bool,tested,module_Input.doxme:16
+Input,method,self.key_push?(key_code) -> bool,tested,module_Input.doxme:42
+Input,method,self.key_release?(key_code) -> bool,tested,module_Input.doxme:48
 Input,method,"self.pad_down?(pad_code, pad_number=0) -> bool",unimplemented,module_Input.doxme:54
 unqualified,constant,P_UP,unimplemented,module_Input.doxme:58
 unqualified,constant,P_LEFT,unimplemented,module_Input.doxme:59
@@ -388,27 +388,27 @@ unqualified,constant,P_D_RIGHT,unimplemented,module_Input.doxme:73
 unqualified,constant,P_D_DOWN,unimplemented,module_Input.doxme:74
 Input,method,"self.pad_push?(pad_code, pad_number=0) -> bool",unimplemented,module_Input.doxme:78
 Input,method,"self.pad_release?(pad_code, pad_number=0) -> bool",unimplemented,module_Input.doxme:85
-Input,method,"self.set_repeat(wait, interval)",unimplemented,module_Input.doxme:92
-Input,method,"self.set_key_repeat(key_code, wait, interval)",unimplemented,module_Input.doxme:100
+Input,method,"self.set_repeat(wait, interval)",tested,module_Input.doxme:92
+Input,method,"self.set_key_repeat(key_code, wait, interval)",tested,module_Input.doxme:100
 Input,method,"self.set_pad_repeat(pad_code, wait, interval, pad_number=0)",unimplemented,module_Input.doxme:105
 Input,method,"self.set_config(pad_code, key_code, pad_number=0)",unimplemented,module_Input.doxme:110
-Input,method,self.mouse_x -> Integer,unimplemented,module_Input.doxme:117
-Input,method,self.mouse_y -> Integer,unimplemented,module_Input.doxme:123
-Input,method,self.mouse_pos_x -> Integer,unimplemented,module_Input.doxme:129
-Input,method,self.mouse_pos_y -> Integer,unimplemented,module_Input.doxme:134
-Input,method,"self.set_mouse_pos(x, y)",unimplemented,module_Input.doxme:139
-Input,method,self.mouse_down?(mouse_code) -> bool,unimplemented,module_Input.doxme:148
-unqualified,constant,M_LBUTTON,unimplemented,module_Input.doxme:151
-unqualified,constant,M_MBUTTON,unimplemented,module_Input.doxme:152
-unqualified,constant,M_RBUTTON,unimplemented,module_Input.doxme:153
-Input,method,self.mouse_push?(mouse_code) -> bool,unimplemented,module_Input.doxme:157
-Input,method,self.mouse_release?(mouse_code) -> bool,unimplemented,module_Input.doxme:163
-Input,method,self.mouse_wheel_pos -> Integer,unimplemented,module_Input.doxme:169
-Input,method,self.mouse_wheel_pos=(pos),unimplemented,module_Input.doxme:174
-Input,method,self.mouse_enable=(val),unimplemented,module_Input.doxme:179
-Input,method,self.keys -> Array,unimplemented,module_Input.doxme:184
+Input,method,self.mouse_x -> Integer,tested,module_Input.doxme:117
+Input,method,self.mouse_y -> Integer,tested,module_Input.doxme:123
+Input,method,self.mouse_pos_x -> Integer,tested,module_Input.doxme:129
+Input,method,self.mouse_pos_y -> Integer,tested,module_Input.doxme:134
+Input,method,"self.set_mouse_pos(x, y)",tested,module_Input.doxme:139
+Input,method,self.mouse_down?(mouse_code) -> bool,tested,module_Input.doxme:148
+unqualified,constant,M_LBUTTON,tested,module_Input.doxme:151
+unqualified,constant,M_MBUTTON,tested,module_Input.doxme:152
+unqualified,constant,M_RBUTTON,tested,module_Input.doxme:153
+Input,method,self.mouse_push?(mouse_code) -> bool,tested,module_Input.doxme:157
+Input,method,self.mouse_release?(mouse_code) -> bool,tested,module_Input.doxme:163
+Input,method,self.mouse_wheel_pos -> Integer,tested,module_Input.doxme:169
+Input,method,self.mouse_wheel_pos=(pos),tested,module_Input.doxme:174
+Input,method,self.mouse_enable=(val),tested,module_Input.doxme:179
+Input,method,self.keys -> Array,tested,module_Input.doxme:184
 Input,method,self.pads(pad_number=0) -> Array,unimplemented,module_Input.doxme:188
-Input,method,self.requested_close? -> bool,implemented,module_Input.doxme:192
+Input,method,self.requested_close? -> bool,tested,module_Input.doxme:192
 Input,method,self.update -> bool,unimplemented,module_Input.doxme:197
 Input,method,self.pad_num -> Integer,unimplemented,module_Input.doxme:205
 Input,method,self.pad_axis(pad_number=0) -> Array,unimplemented,module_Input.doxme:209
@@ -453,12 +453,12 @@ Window,method,"self.draw_font(x, y, string, font, option={})",unimplemented,modu
 Window,method,"self.draw_font_ex(x, y, string, font, option={})",unimplemented,module_Window.doxme:114
 Window,method,"self.draw_morph(x1, y1, x2, y2, x3, y3, x4, y4, image, option={})",unimplemented,module_Window.doxme:138
 Window,method,"self.draw_tile(base_x, base_y, map, image_array, start_x, start_y, size_x, size_y, z=0)",unimplemented,module_Window.doxme:158
-Window,method,"self.draw_pixel(x, y, color, z=0)",unimplemented,module_Window.doxme:180
-Window,method,"self.draw_line(x1, y1, x2, y2, color, z=0)",unimplemented,module_Window.doxme:185
-Window,method,"self.draw_box(x1, y1, x2, y2, color, z=0)",unimplemented,module_Window.doxme:194
-Window,method,"self.draw_box_fill(x1, y1, x2, y2, color, z=0)",unimplemented,module_Window.doxme:198
-Window,method,"self.draw_circle(x, y, r, color, z=0)",unimplemented,module_Window.doxme:202
-Window,method,"self.draw_circle_fill(x, y, r, color, z=0)",unimplemented,module_Window.doxme:207
+Window,method,"self.draw_pixel(x, y, color, z=0)",tested,module_Window.doxme:180
+Window,method,"self.draw_line(x1, y1, x2, y2, color, z=0)",tested,module_Window.doxme:185
+Window,method,"self.draw_box(x1, y1, x2, y2, color, z=0)",tested,module_Window.doxme:194
+Window,method,"self.draw_box_fill(x1, y1, x2, y2, color, z=0)",tested,module_Window.doxme:198
+Window,method,"self.draw_circle(x, y, r, color, z=0)",tested,module_Window.doxme:202
+Window,method,"self.draw_circle_fill(x, y, r, color, z=0)",tested,module_Window.doxme:207
 Window,method,self.ox -> Integer,implemented,module_Window.doxme:211
 Window,method,self.ox=(x),implemented,module_Window.doxme:216
 Window,method,self.oy -> Integer,implemented,module_Window.doxme:224

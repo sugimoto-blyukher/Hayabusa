@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "csv"
 require "minitest/autorun"
 require "open3"
 require "rbconfig"
@@ -16,6 +17,22 @@ class DxrubyReconcileTest < Minitest::Test
 
     assert status.success?, "reconcile_matrix.rb failed: #{stderr}"
     assert_includes stdout, "Matrix CSV OK:"
+  end
+
+  def test_adapter_exposes_every_api_marked_implemented
+    matrix = File.join(ROOT, "docs", "compatibility", "dxruby-1.4.6-api.csv")
+    implemented = CSV.read(matrix, headers: true).reject { |row| row["status"] == "unimplemented" }
+    sources = implemented.map { |row| row["source"] }
+    Dir.mktmpdir do |dir|
+      runtime = File.join(dir, "adapter.json")
+      _, error, status = Open3.capture3(RbConfig.ruby, "-I#{File.join(ROOT, 'lib')}", DUMP_SCRIPT, "--output", runtime)
+      assert status.success?, error
+      output, error, status = Open3.capture3(RbConfig.ruby, RECONCILE_SCRIPT, "--runtime", runtime, "--json")
+      assert status.success?, error
+      report = JSON.parse(output).fetch("reconciliation")
+      missing = %w[types methods constants].flat_map { |kind| report.dig(kind, "manual_only") }
+      assert_empty missing.select { |entry| sources.include?(entry["source"]) }
+    end
   end
 
   def test_runtime_reconciliation_handles_private_hooks_dynamic_accessors_and_strict_exit_codes

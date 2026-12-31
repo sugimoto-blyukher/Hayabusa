@@ -365,6 +365,42 @@ class SDLVulkanWindowTest < Minitest::Test
     )
   end
 
+  def test_keyboard_events_filter_window_and_repeat
+    sdl3 = build_fake_sdl3
+    sdl3.queued_events.concat([
+      { type: sdl3::EVENT_KEY_DOWN, window_id: 99, scancode: 4 },
+      { type: sdl3::EVENT_KEY_DOWN, window_id: 42, scancode: 4 },
+      { type: sdl3::EVENT_KEY_DOWN, window_id: 42, scancode: 4, repeat: 1 },
+      { type: sdl3::EVENT_KEY_UP, window_id: 42, scancode: 4 },
+      { type: sdl3::EVENT_WINDOW_FOCUS_LOST, window_id: 42 }
+    ])
+    Hayabusa::Platform::SDLVulkanWindow.open(title: "Test", width: 640, height: 480, sdl3: sdl3) do |window|
+      assert_equal [[:key_down, 4], [:key_up, 4], [:focus_lost]], window.poll_events
+    end
+  end
+
+  def test_mouse_events_and_cursor_operations
+    sdl3 = build_fake_sdl3
+    sdl3.queued_events.concat([
+      { type: sdl3::EVENT_MOUSE_MOTION, window_id: 99, x: 7, y: 9 },
+      { type: sdl3::EVENT_MOUSE_MOTION, window_id: 42, x: 7.5, y: 9.5 },
+      { type: sdl3::EVENT_MOUSE_BUTTON_DOWN, window_id: 42, button: 1, x: 10, y: 20 },
+      { type: sdl3::EVENT_MOUSE_BUTTON_UP, window_id: 42, button: 1, x: 11, y: 21 },
+      { type: sdl3::EVENT_MOUSE_WHEEL, window_id: 42, y: 2.0, direction: 1, mouse_x: 12, mouse_y: 22 }
+    ])
+    Hayabusa::Platform::SDLVulkanWindow.open(title: "Test", width: 640, height: 480, sdl3: sdl3) do |window|
+      assert_equal [[:mouse_motion, 7.5, 9.5], [:mouse_down, 1, 10, 20], [:mouse_up, 1, 11, 21],
+                    [:mouse_wheel, -2.0, 12, 22]],
+                   window.poll_events
+      window.set_mouse_pos(12, 34)
+      window.mouse_visible = false
+      window.mouse_visible = true
+      assert_includes sdl3.calls, [:warp_mouse, 12, 34]
+      assert_includes sdl3.calls, :hide_cursor
+      assert_includes sdl3.calls, :show_cursor
+    end
+  end
+
   private
 
   def run_off_main_thread(&block)
@@ -400,6 +436,25 @@ class SDLVulkanWindowTest < Minitest::Test
     mod.const_set(:WINDOW_VULKAN, 0x10000000)
     mod.const_set(:WINDOW_RESIZABLE, 0x00000020)
     mod.const_set(:EVENT_QUIT, 0x100)
+    mod.const_set(:EVENT_KEY_DOWN, 0x300)
+    mod.const_set(:EVENT_KEY_UP, 0x301)
+    mod.const_set(:EVENT_MOUSE_MOTION, 0x400)
+    mod.const_set(:EVENT_MOUSE_BUTTON_DOWN, 0x401)
+    mod.const_set(:EVENT_MOUSE_BUTTON_UP, 0x402)
+    mod.const_set(:EVENT_MOUSE_WHEEL, 0x403)
+    mod.const_set(:MOUSE_MOTION_X_OFFSET, 28)
+    mod.const_set(:MOUSE_MOTION_Y_OFFSET, 32)
+    mod.const_set(:MOUSE_BUTTON_OFFSET, 24)
+    mod.const_set(:MOUSE_BUTTON_X_OFFSET, 28)
+    mod.const_set(:MOUSE_BUTTON_Y_OFFSET, 32)
+    mod.const_set(:MOUSE_WHEEL_MOUSE_X_OFFSET, 36)
+    mod.const_set(:MOUSE_WHEEL_MOUSE_Y_OFFSET, 40)
+    mod.const_set(:MOUSE_WHEEL_Y_OFFSET, 28)
+    mod.const_set(:MOUSE_WHEEL_DIRECTION_OFFSET, 32)
+    mod.const_set(:MOUSE_WHEEL_FLIPPED, 1)
+    mod.const_set(:EVENT_WINDOW_FOCUS_LOST, 0x20F)
+    mod.const_set(:KEY_EVENT_SCANCODE_OFFSET, 24)
+    mod.const_set(:KEY_EVENT_REPEAT_OFFSET, 37)
     mod.const_set(:EVENT_WINDOW_SHOWN, 0x202)
     mod.const_set(:EVENT_WINDOW_HIDDEN, 0x203)
     mod.const_set(:EVENT_WINDOW_RESIZED, 0x206)
@@ -453,6 +508,9 @@ class SDLVulkanWindowTest < Minitest::Test
       resized_to << [width, height] if set_window_size
       set_window_size
     end
+    mod.define_singleton_method(:SDL_WarpMouseInWindow) { |_window, x, y| calls << [:warp_mouse, x, y] }
+    mod.define_singleton_method(:SDL_ShowCursor) { calls << :show_cursor; true }
+    mod.define_singleton_method(:SDL_HideCursor) { calls << :hide_cursor; true }
     mod.define_singleton_method(:SDL_PollEvent) do |event_ptr|
       calls << :SDL_PollEvent
       event = queued_events.shift
@@ -462,6 +520,22 @@ class SDLVulkanWindowTest < Minitest::Test
       event_ptr.put_uint32(mod::WINDOW_EVENT_WINDOW_ID_OFFSET, event.fetch(:window_id, 0))
       event_ptr.put_int32(mod::WINDOW_EVENT_DATA1_OFFSET, event.fetch(:data1, 0))
       event_ptr.put_int32(mod::WINDOW_EVENT_DATA2_OFFSET, event.fetch(:data2, 0))
+      event_ptr.put_int32(mod::KEY_EVENT_SCANCODE_OFFSET, event[:scancode]) if event.key?(:scancode)
+      event_ptr.put_uint8(mod::KEY_EVENT_REPEAT_OFFSET, event.fetch(:repeat, 0))
+      case event[:type]
+      when mod::EVENT_MOUSE_MOTION
+        event_ptr.put_float(mod::MOUSE_MOTION_X_OFFSET, event[:x])
+        event_ptr.put_float(mod::MOUSE_MOTION_Y_OFFSET, event[:y])
+      when mod::EVENT_MOUSE_BUTTON_DOWN, mod::EVENT_MOUSE_BUTTON_UP
+        event_ptr.put_uint8(mod::MOUSE_BUTTON_OFFSET, event[:button])
+        event_ptr.put_float(mod::MOUSE_BUTTON_X_OFFSET, event[:x])
+        event_ptr.put_float(mod::MOUSE_BUTTON_Y_OFFSET, event[:y])
+      when mod::EVENT_MOUSE_WHEEL
+        event_ptr.put_float(mod::MOUSE_WHEEL_Y_OFFSET, event[:y])
+        event_ptr.put_uint32(mod::MOUSE_WHEEL_DIRECTION_OFFSET, event[:direction])
+        event_ptr.put_float(mod::MOUSE_WHEEL_MOUSE_X_OFFSET, event[:mouse_x])
+        event_ptr.put_float(mod::MOUSE_WHEEL_MOUSE_Y_OFFSET, event[:mouse_y])
+      end
       true
     end
     mod.define_singleton_method(:SDL_Vulkan_GetVkGetInstanceProcAddr) do

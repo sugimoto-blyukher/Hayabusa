@@ -139,12 +139,15 @@ module Hayabusa
         )
       end
 
-      def submit_circle(cx, cy, radius, color:, segments: 24, z: 0.0, blend_mode: :alpha)
+      def submit_circle(cx, cy, radius, color:, segments: 24, z: 0.0, blend_mode: :alpha, stroke_width: nil)
         validate_2d_style!(color, blend_mode)
         r = radius.to_f
         raise ArgumentError, "radius must be > 0" unless r > 0.0
         seg = segments.to_i
         raise ArgumentError, "segments must be >= 3" if seg < 3
+        if stroke_width && !(stroke_width.positive? && stroke_width <= r)
+          raise ArgumentError, "stroke width must be positive and at most the radius"
+        end
 
         cxf = cx.to_f
         cyf = cy.to_f
@@ -153,20 +156,31 @@ module Hayabusa
         cb = color[2].to_f
         ca = color[3].to_f
 
-        vertices = [cxf, cyf, 0.5, 0.5, cr, cg, cb, ca]
+        vertices = stroke_width ? [] : [cxf, cyf, 0.5, 0.5, cr, cg, cb, ca]
         step = (2.0 * ::Math::PI) / seg
 
         seg.times do |i|
           angle = i * step
-          px = cxf + ::Math.cos(angle) * r
-          py = cyf + ::Math.sin(angle) * r
+          dx = ::Math.cos(angle)
+          dy = ::Math.sin(angle)
+          px = cxf + dx * r
+          py = cyf + dy * r
           vertices.push(px, py, 0.5, 0.5, cr, cg, cb, ca)
+          if stroke_width
+            vertices.push(px - dx * stroke_width, py - dy * stroke_width, 0.5, 0.5, cr, cg, cb, ca)
+          end
         end
 
         indices = []
         seg.times do |i|
           next_i = (i + 1) % seg
-          indices.push(0, i + 1, next_i + 1)
+          if stroke_width
+            outer = i * 2
+            following = next_i * 2
+            indices.push(outer, following, following + 1, outer, following + 1, outer + 1)
+          else
+            indices.push(0, i + 1, next_i + 1)
+          end
         end
 
         @commands_2d << Command2D.new(

@@ -89,27 +89,29 @@ module Hayabusa
         events = block_given? ? nil : []
 
         while !closed? && @sdl3.SDL_PollEvent(@event_buffer)
-          type = @event_buffer.get_uint32(@sdl3::WINDOW_EVENT_TYPE_OFFSET)
-          if type == @sdl3::EVENT_QUIT
-            kind = :quit
-          else
-            kind = window_event_kind(type)
-            next unless kind
+          event = read_event
+          next unless event
 
-            window_id = @event_buffer.get_uint32(@sdl3::WINDOW_EVENT_WINDOW_ID_OFFSET)
-            next if @window_id != 0 && window_id != @window_id
-          end
-
-          if kind == :resized
-            width = @event_buffer.get_int32(@sdl3::WINDOW_EVENT_DATA1_OFFSET)
-            height = @event_buffer.get_int32(@sdl3::WINDOW_EVENT_DATA2_OFFSET)
-            events ? (events << [:resized, width, height]) : yield(:resized, width, height)
-          else
-            events ? (events << [kind]) : yield(kind, nil, nil)
-          end
+          events ? (events << event) : yield(*event)
         end
 
         events
+      end
+
+      def set_mouse_pos(x, y)
+        ensure_main_thread!
+        ensure_open!
+        @sdl3.SDL_WarpMouseInWindow(@window, x, y)
+        nil
+      end
+
+      def mouse_visible=(visible)
+        ensure_main_thread!
+        ensure_open!
+        success = visible ? @sdl3.SDL_ShowCursor : @sdl3.SDL_HideCursor
+        raise "SDL cursor visibility failed: #{@sdl3.SDL_GetError}" unless success
+
+        visible
       end
 
       def vulkan_proc_address
@@ -167,6 +169,42 @@ module Hayabusa
 
       private
 
+      def read_event
+        type = @event_buffer.get_uint32(@sdl3::WINDOW_EVENT_TYPE_OFFSET)
+        return [:quit] if type == @sdl3::EVENT_QUIT
+
+        window_id = @event_buffer.get_uint32(@sdl3::WINDOW_EVENT_WINDOW_ID_OFFSET)
+        return if @window_id != 0 && window_id != @window_id
+
+        case type
+        when @sdl3::EVENT_KEY_DOWN, @sdl3::EVENT_KEY_UP
+          return unless @event_buffer.get_uint8(@sdl3::KEY_EVENT_REPEAT_OFFSET).zero?
+
+          kind = type == @sdl3::EVENT_KEY_DOWN ? :key_down : :key_up
+          [kind, @event_buffer.get_int32(@sdl3::KEY_EVENT_SCANCODE_OFFSET)]
+        when @sdl3::EVENT_MOUSE_MOTION
+          [:mouse_motion, @event_buffer.get_float(@sdl3::MOUSE_MOTION_X_OFFSET),
+           @event_buffer.get_float(@sdl3::MOUSE_MOTION_Y_OFFSET)]
+        when @sdl3::EVENT_MOUSE_BUTTON_DOWN, @sdl3::EVENT_MOUSE_BUTTON_UP
+          kind = type == @sdl3::EVENT_MOUSE_BUTTON_DOWN ? :mouse_down : :mouse_up
+          [kind, @event_buffer.get_uint8(@sdl3::MOUSE_BUTTON_OFFSET),
+           @event_buffer.get_float(@sdl3::MOUSE_BUTTON_X_OFFSET),
+           @event_buffer.get_float(@sdl3::MOUSE_BUTTON_Y_OFFSET)]
+        when @sdl3::EVENT_MOUSE_WHEEL
+          delta = @event_buffer.get_float(@sdl3::MOUSE_WHEEL_Y_OFFSET)
+          delta = -delta if @event_buffer.get_uint32(@sdl3::MOUSE_WHEEL_DIRECTION_OFFSET) == @sdl3::MOUSE_WHEEL_FLIPPED
+          [:mouse_wheel, delta, @event_buffer.get_float(@sdl3::MOUSE_WHEEL_MOUSE_X_OFFSET),
+           @event_buffer.get_float(@sdl3::MOUSE_WHEEL_MOUSE_Y_OFFSET)]
+        else
+          kind = window_event_kind(type)
+          return unless kind
+          return [kind] unless kind == :resized
+
+          [kind, @event_buffer.get_int32(@sdl3::WINDOW_EVENT_DATA1_OFFSET),
+           @event_buffer.get_int32(@sdl3::WINDOW_EVENT_DATA2_OFFSET)]
+        end
+      end
+
       def window_event_kind(type)
         case type
         when @sdl3::EVENT_WINDOW_CLOSE_REQUESTED
@@ -177,6 +215,8 @@ module Hayabusa
           :minimized
         when @sdl3::EVENT_WINDOW_RESTORED
           :restored
+        when @sdl3::EVENT_WINDOW_FOCUS_LOST
+          :focus_lost
         end
       end
 

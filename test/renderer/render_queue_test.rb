@@ -11,6 +11,16 @@ require_relative "../../lib/hayabusa/renderer/render_queue"
 class RendererRenderQueueTest < Minitest::Test
   FakeTexture = Struct.new(:width, :height)
 
+  def test_circle_outline_has_an_open_center_and_closes_the_last_segment
+    queue = Hayabusa::Renderer::RenderQueue.new
+    queue.submit_circle(0, 0, 4, color: [1, 1, 1, 1], segments: 8, stroke_width: 1)
+    batches = queue.build_2d_batches
+    vertices = batches[:vertices_bytes].unpack("e*").each_slice(8).to_a
+    assert_equal [4, 0], vertices[0].take(2)
+    assert_equal [3, 0], vertices[1].take(2)
+    assert_equal [14, 0, 1, 14, 1, 15], batches[:indices_bytes].unpack("V*").last(6)
+  end
+
   def test_camera3d_perspective_and_orthographic_vulkan_ndc
     cam = Hayabusa::Renderer::Camera3D.new(
       position: Hayabusa::Math::Vector3.new(0.0, 0.0, 5.0),
