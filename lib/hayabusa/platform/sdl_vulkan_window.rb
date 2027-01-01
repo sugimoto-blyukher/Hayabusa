@@ -73,6 +73,35 @@ module Hayabusa
         [@pixel_width.read_int, @pixel_height.read_int]
       end
 
+      def active?
+        ensure_main_thread!
+        ensure_open!
+        (@sdl3.SDL_GetWindowFlags(@window) & @sdl3::WINDOW_INPUT_FOCUS) != 0
+      end
+
+      def title=(title)
+        ensure_main_thread!
+        ensure_open!
+        raise "SDL_SetWindowTitle failed: #{@sdl3.SDL_GetError}" unless @sdl3.SDL_SetWindowTitle(@window, title)
+      end
+
+      def set_cursor(shape)
+        ensure_main_thread!
+        ensure_open!
+        cursor = @sdl3.SDL_CreateSystemCursor(shape)
+        raise "SDL_CreateSystemCursor failed: #{@sdl3.SDL_GetError}" if cursor.null?
+        unless @sdl3.SDL_SetCursor(cursor)
+          error = @sdl3.SDL_GetError
+          @sdl3.SDL_DestroyCursor(cursor)
+          raise "SDL_SetCursor failed: #{error}"
+        end
+
+        previous = @cursor
+        @cursor = cursor
+        @sdl3.SDL_DestroyCursor(previous) if previous
+        nil
+      end
+
       def resize(width, height)
         ensure_main_thread!
         ensure_open!
@@ -153,7 +182,12 @@ module Hayabusa
           window = @window
           @window = nil
           @window_id = 0
-          @sdl3.SDL_DestroyWindow(window) if window && !window.null?
+          begin
+            @sdl3.SDL_DestroyCursor(@cursor) if @cursor
+          ensure
+            @cursor = nil
+            @sdl3.SDL_DestroyWindow(window) if window && !window.null?
+          end
         ensure
           begin
             loaded = @loaded

@@ -1,14 +1,37 @@
 # frozen_string_literal: true
 
 require_relative "key_codes"
+require_relative "gamepad"
 
 M_LBUTTON = 0
 M_RBUTTON = 1
 M_MBUTTON = 2
 
+IDC_ARROW = 32_512
+IDC_IBEAM = 32_513
+IDC_WAIT = 32_514
+IDC_CROSS = 32_515
+IDC_UPARROW = 32_516
+IDC_SIZENWSE = 32_642
+IDC_SIZENESW = 32_643
+IDC_SIZEWE = 32_644
+IDC_SIZENS = 32_645
+IDC_SIZEALL = 32_646
+IDC_NO = 32_648
+IDC_HAND = 32_649
+IDC_APPSTARTING = 32_650
+IDC_HELP = 32_651
+
 module Input
   SDL_BUTTONS = { 1 => M_LBUTTON, 2 => M_MBUTTON, 3 => M_RBUTTON }.freeze
   private_constant :SDL_BUTTONS
+  CURSORS = {
+    IDC_ARROW => 0, IDC_IBEAM => 1, IDC_WAIT => 2, IDC_CROSS => 3,
+    IDC_APPSTARTING => 4, IDC_SIZENWSE => 5, IDC_SIZENESW => 6, IDC_SIZEWE => 7,
+    IDC_SIZENS => 8, IDC_SIZEALL => 9, IDC_NO => 10, IDC_HAND => 11,
+    IDC_HELP => 0, IDC_UPARROW => 13
+  }.freeze
+  private_constant :CURSORS
 
   @mouse_x = @mouse_y = @mouse_wheel_pos = 0
   @mouse_visible = true
@@ -61,22 +84,28 @@ module Input
       @mouse_visible = enabled
     end
 
+    def set_cursor(cursor_type)
+      shape = CURSORS.fetch(cursor_type) { raise ArgumentError, "invalid cursor type" }
+      @window&.set_cursor(shape)
+      @cursor_shape = shape
+      nil
+    end
+
     def key_down?(key_code)
-      @held.key?(key_code)
+      @held.key?(key_code) || mapped_pad_button?(key_code, @pad_held)
     end
 
     def key_push?(key_code)
-      return true if @pressed.key?(key_code)
+      frames = [@held[key_code], mapped_pad_frames(key_code)].compact.max
+      return true if !frames && @pressed.key?(key_code)
 
-      held_frames = @held[key_code]
-      return false unless held_frames
-
-      wait, interval = @repeats.fetch(key_code, @default_repeat)
-      interval.positive? && held_frames >= wait && ((held_frames - wait) % interval).zero?
+      repeat_pressed?(frames, @repeats.fetch(key_code, @default_repeat))
     end
 
     def key_release?(key_code)
-      @released.key?(key_code)
+      return false if key_down?(key_code)
+
+      @released.key?(key_code) || mapped_pad_button?(key_code, @pad_released)
     end
 
     def keys
@@ -84,20 +113,17 @@ module Input
     end
 
     def x(pad_number = 0)
-      return 0 unless pad_number.zero?
-
-      (key_down?(K_RIGHT) ? 1 : 0) - (key_down?(K_LEFT) ? 1 : 0)
+      direction(P_LEFT, P_RIGHT, pad_number)
     end
 
     def y(pad_number = 0)
-      return 0 unless pad_number.zero?
-
-      (key_down?(K_DOWN) ? 1 : 0) - (key_down?(K_UP) ? 1 : 0)
+      direction(P_UP, P_DOWN, pad_number)
     end
 
     def set_repeat(wait, interval)
       @default_repeat = repeat_settings(wait, interval)
       @repeats.clear
+      @pad_repeats.clear
       nil
     end
 
@@ -119,6 +145,8 @@ module Input
     def attach_window(window)
       @window = window
       window.mouse_visible = false unless @mouse_visible
+      window.set_cursor(@cursor_shape) if @cursor_shape
+      @gamepads = Hayabusa::Platform::SDLGamepads.new
     end
 
     def repeat_settings(wait, interval)
@@ -129,6 +157,14 @@ module Input
       [wait, interval]
     end
 
+    def repeat_pressed?(frames, settings)
+      return false unless frames
+      return true if frames.zero?
+
+      wait, interval = settings
+      interval.positive? && frames >= wait && ((frames - wait) % interval).zero?
+    end
+
     def begin_frame
       @button_presses.clear
       @button_releases.clear
@@ -136,6 +172,7 @@ module Input
       @released.clear
       @close_requested = false
       @held.transform_values! { |frames| frames + 1 }
+      @pad_released.clear
     end
 
     def handle_event(kind, data = nil, x = nil, y = nil)
@@ -175,11 +212,16 @@ module Input
     def reset
       @window.mouse_visible = true if @window && !@mouse_visible
     ensure
+      gamepads = @gamepads
+      @gamepads = nil
+      @pads = []
+      @pad_held.clear
       @window = nil
       @buttons.clear
       @mouse_x = @mouse_y = @mouse_wheel_pos = 0
       @held.clear
       begin_frame
+      gamepads&.close
     end
   end
 end

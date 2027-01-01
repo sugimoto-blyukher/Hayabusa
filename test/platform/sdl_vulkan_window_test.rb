@@ -379,6 +379,22 @@ class SDLVulkanWindowTest < Minitest::Test
     end
   end
 
+  def test_cursor_replacement_releases_old_cursor_and_preserves_it_on_failure
+    sdl3 = build_fake_sdl3
+    destroyed = []
+    sdl3.define_singleton_method(:SDL_CreateSystemCursor) { |shape| FFI::Pointer.new(shape + 1) }
+    sdl3.define_singleton_method(:SDL_SetCursor) { |cursor| cursor.address != 3 }
+    sdl3.define_singleton_method(:SDL_DestroyCursor) { |cursor| destroyed << cursor.address }
+    Hayabusa::Platform::SDLVulkanWindow.open(title: "Test", width: 640, height: 480, sdl3: sdl3) do |window|
+      window.set_cursor(0)
+      assert_raises(RuntimeError) { window.set_cursor(2) }
+      assert_equal [3], destroyed
+      window.set_cursor(1)
+      assert_equal [3, 1], destroyed
+    end
+    assert_equal [3, 1, 2], destroyed
+  end
+
   def test_mouse_events_and_cursor_operations
     sdl3 = build_fake_sdl3
     sdl3.queued_events.concat([

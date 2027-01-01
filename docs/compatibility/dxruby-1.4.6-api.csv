@@ -53,7 +53,7 @@ Image,method,width -> Integer,tested,class_Image.doxme:242
 Image,method,height -> Integer,tested,class_Image.doxme:246
 Image,method,flush(color) -> Image,tested,class_Image.doxme:250
 Image,method,effect_image_font(option={}) -> Image,unimplemented,class_Image.doxme:259
-Image,method,"change_hls(hue, luminance, saturation) -> Image",unimplemented,class_Image.doxme:276
+Image,method,"change_hls(hue, luminance, saturation) -> Image",tested,class_Image.doxme:276
 unqualified,class,RenderTarget,unimplemented,class_RenderTarget.doxme:2
 RenderTarget,method,"self.new(width, height, bgcolor=[0,0,0,0])",unimplemented,class_RenderTarget.doxme:20
 RenderTarget,method,dispose,unimplemented,class_RenderTarget.doxme:28
@@ -119,18 +119,18 @@ Sound,method,pan -> Integer,unimplemented,class_Sound.doxme:78
 Sound,method,pan=(pan),unimplemented,class_Sound.doxme:83
 Sound,method,frequency -> Integer,tested,class_Sound.doxme:89
 Sound,method,frequency=(f),tested,class_Sound.doxme:93
-unqualified,class,SoundEffect,unimplemented,class_SoundEffect.doxme:2
-SoundEffect,method,"self.new(time, wave_type=WAVE_RECT, resolution=1000) { }",unimplemented,class_SoundEffect.doxme:8
-unqualified,constant,WAVE_SIN,unimplemented,class_SoundEffect.doxme:16
-unqualified,constant,WAVE_SAW,unimplemented,class_SoundEffect.doxme:17
-unqualified,constant,WAVE_TRI,unimplemented,class_SoundEffect.doxme:18
-unqualified,constant,WAVE_RECT,unimplemented,class_SoundEffect.doxme:19
-SoundEffect,method,dispose,unimplemented,class_SoundEffect.doxme:26
-SoundEffect,method,disposed? -> bool,unimplemented,class_SoundEffect.doxme:32
-SoundEffect,method,"add(wave_type=WAVE_RECT, resolution=1000) { }",unimplemented,class_SoundEffect.doxme:36
-SoundEffect,method,play,unimplemented,class_SoundEffect.doxme:41
-SoundEffect,method,stop,unimplemented,class_SoundEffect.doxme:47
-SoundEffect,method,save(path),unimplemented,class_SoundEffect.doxme:51
+unqualified,class,SoundEffect,implemented,class_SoundEffect.doxme:2
+SoundEffect,method,"self.new(time, wave_type=WAVE_RECT, resolution=1000) { }",tested,class_SoundEffect.doxme:8
+unqualified,constant,WAVE_SIN,implemented,class_SoundEffect.doxme:16
+unqualified,constant,WAVE_SAW,implemented,class_SoundEffect.doxme:17
+unqualified,constant,WAVE_TRI,implemented,class_SoundEffect.doxme:18
+unqualified,constant,WAVE_RECT,implemented,class_SoundEffect.doxme:19
+SoundEffect,method,dispose,tested,class_SoundEffect.doxme:26
+SoundEffect,method,disposed? -> bool,tested,class_SoundEffect.doxme:32
+SoundEffect,method,"add(wave_type=WAVE_RECT, resolution=1000) { }",tested,class_SoundEffect.doxme:36
+SoundEffect,method,play,tested,class_SoundEffect.doxme:41
+SoundEffect,method,stop,tested,class_SoundEffect.doxme:47
+SoundEffect,method,save(path),tested,class_SoundEffect.doxme:51
 unqualified,class,Sprite,implemented,class_Sprite.doxme:2
 Sprite,method,"self.new(x=0, y=0, image=nil) -> Sprite",tested,class_Sprite.doxme:22
 Sprite,method,"self.check(o, d, shot=:shot, hit=:hit) -> bool",tested,class_Sprite.doxme:31
@@ -353,45 +353,45 @@ Input,method,self.y(pad_number=0) -> Integer,tested,module_Input.doxme:11
 Input,method,self.key_down?(key_code) -> bool,tested,module_Input.doxme:16
 Input,method,self.key_push?(key_code) -> bool,tested,module_Input.doxme:42
 Input,method,self.key_release?(key_code) -> bool,tested,module_Input.doxme:48
-Input,method,"self.pad_down?(pad_code, pad_number=0) -> bool",unimplemented,module_Input.doxme:54
-unqualified,constant,P_UP,unimplemented,module_Input.doxme:58
-unqualified,constant,P_LEFT,unimplemented,module_Input.doxme:59
-unqualified,constant,P_RIGHT,unimplemented,module_Input.doxme:60
-unqualified,constant,P_DOWN,unimplemented,module_Input.doxme:61
-unqualified,constant,P_BUTTON0,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON1,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON2,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON3,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON4,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON5,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON6,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON7,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON8,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON9,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON10,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON11,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON12,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON13,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON14,unimplemented,module_Input.doxme:62
-unqualified,constant,P_BUTTON15,unimplemented,module_Input.doxme:62
-unqualified,constant,P_L_UP,unimplemented,module_Input.doxme:63
-unqualified,constant,P_L_LEFT,unimplemented,module_Input.doxme:64
-unqualified,constant,P_L_RIGHT,unimplemented,module_Input.doxme:65
-unqualified,constant,P_L_DOWN,unimplemented,module_Input.doxme:66
-unqualified,constant,P_R_UP,unimplemented,module_Input.doxme:67
-unqualified,constant,P_R_LEFT,unimplemented,module_Input.doxme:68
-unqualified,constant,P_R_RIGHT,unimplemented,module_Input.doxme:69
-unqualified,constant,P_R_DOWN,unimplemented,module_Input.doxme:70
-unqualified,constant,P_D_UP,unimplemented,module_Input.doxme:71
-unqualified,constant,P_D_LEFT,unimplemented,module_Input.doxme:72
-unqualified,constant,P_D_RIGHT,unimplemented,module_Input.doxme:73
-unqualified,constant,P_D_DOWN,unimplemented,module_Input.doxme:74
-Input,method,"self.pad_push?(pad_code, pad_number=0) -> bool",unimplemented,module_Input.doxme:78
-Input,method,"self.pad_release?(pad_code, pad_number=0) -> bool",unimplemented,module_Input.doxme:85
+Input,method,"self.pad_down?(pad_code, pad_number=0) -> bool",tested,module_Input.doxme:54
+unqualified,constant,P_UP,implemented,module_Input.doxme:58
+unqualified,constant,P_LEFT,implemented,module_Input.doxme:59
+unqualified,constant,P_RIGHT,implemented,module_Input.doxme:60
+unqualified,constant,P_DOWN,implemented,module_Input.doxme:61
+unqualified,constant,P_BUTTON0,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON1,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON2,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON3,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON4,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON5,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON6,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON7,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON8,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON9,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON10,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON11,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON12,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON13,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON14,implemented,module_Input.doxme:62
+unqualified,constant,P_BUTTON15,implemented,module_Input.doxme:62
+unqualified,constant,P_L_UP,implemented,module_Input.doxme:63
+unqualified,constant,P_L_LEFT,implemented,module_Input.doxme:64
+unqualified,constant,P_L_RIGHT,implemented,module_Input.doxme:65
+unqualified,constant,P_L_DOWN,implemented,module_Input.doxme:66
+unqualified,constant,P_R_UP,implemented,module_Input.doxme:67
+unqualified,constant,P_R_LEFT,implemented,module_Input.doxme:68
+unqualified,constant,P_R_RIGHT,implemented,module_Input.doxme:69
+unqualified,constant,P_R_DOWN,implemented,module_Input.doxme:70
+unqualified,constant,P_D_UP,implemented,module_Input.doxme:71
+unqualified,constant,P_D_LEFT,implemented,module_Input.doxme:72
+unqualified,constant,P_D_RIGHT,implemented,module_Input.doxme:73
+unqualified,constant,P_D_DOWN,implemented,module_Input.doxme:74
+Input,method,"self.pad_push?(pad_code, pad_number=0) -> bool",tested,module_Input.doxme:78
+Input,method,"self.pad_release?(pad_code, pad_number=0) -> bool",tested,module_Input.doxme:85
 Input,method,"self.set_repeat(wait, interval)",tested,module_Input.doxme:92
 Input,method,"self.set_key_repeat(key_code, wait, interval)",tested,module_Input.doxme:100
-Input,method,"self.set_pad_repeat(pad_code, wait, interval, pad_number=0)",unimplemented,module_Input.doxme:105
-Input,method,"self.set_config(pad_code, key_code, pad_number=0)",unimplemented,module_Input.doxme:110
+Input,method,"self.set_pad_repeat(pad_code, wait, interval, pad_number=0)",tested,module_Input.doxme:105
+Input,method,"self.set_config(pad_code, key_code, pad_number=0)",tested,module_Input.doxme:110
 Input,method,self.mouse_x -> Integer,tested,module_Input.doxme:117
 Input,method,self.mouse_y -> Integer,tested,module_Input.doxme:123
 Input,method,self.mouse_pos_x -> Integer,tested,module_Input.doxme:129
@@ -407,35 +407,35 @@ Input,method,self.mouse_wheel_pos -> Integer,tested,module_Input.doxme:169
 Input,method,self.mouse_wheel_pos=(pos),tested,module_Input.doxme:174
 Input,method,self.mouse_enable=(val),tested,module_Input.doxme:179
 Input,method,self.keys -> Array,tested,module_Input.doxme:184
-Input,method,self.pads(pad_number=0) -> Array,unimplemented,module_Input.doxme:188
+Input,method,self.pads(pad_number=0) -> Array,tested,module_Input.doxme:188
 Input,method,self.requested_close? -> bool,tested,module_Input.doxme:192
 Input,method,self.update -> bool,tested,module_Input.doxme:197
-Input,method,self.pad_num -> Integer,unimplemented,module_Input.doxme:205
-Input,method,self.pad_axis(pad_number=0) -> Array,unimplemented,module_Input.doxme:209
-Input,method,self.pad_lstick(pad_number=0) -> Float,unimplemented,module_Input.doxme:216
-Input,method,self.pad_rstick(pad_number=0) -> Float,unimplemented,module_Input.doxme:221
-Input,method,self.pad_pov(pad_number=0) -> Integer,unimplemented,module_Input.doxme:226
-Input,method,self.pad_lx(pad_number=0) -> Integer,unimplemented,module_Input.doxme:231
-Input,method,self.pad_ly(pad_number=0) -> Integer,unimplemented,module_Input.doxme:236
-Input,method,self.pad_rx(pad_number=0) -> Integer,unimplemented,module_Input.doxme:241
-Input,method,self.pad_ry(pad_number=0) -> Integer,unimplemented,module_Input.doxme:246
-Input,method,self.pad_pov_x(pad_number=0) -> Integer,unimplemented,module_Input.doxme:251
-Input,method,self.pad_pov_y(pad_number=0) -> Integer,unimplemented,module_Input.doxme:256
-Input,method,self.set_cursor(cursor_type),unimplemented,module_Input.doxme:261
-unqualified,constant,IDC_APPSTARTING,unimplemented,module_Input.doxme:264
-unqualified,constant,IDC_ARROW,unimplemented,module_Input.doxme:265
-unqualified,constant,IDC_CROSS,unimplemented,module_Input.doxme:266
-unqualified,constant,IDC_HAND,unimplemented,module_Input.doxme:267
-unqualified,constant,IDC_HELP,unimplemented,module_Input.doxme:268
-unqualified,constant,IDC_IBEAM,unimplemented,module_Input.doxme:269
-unqualified,constant,IDC_NO,unimplemented,module_Input.doxme:270
-unqualified,constant,IDC_SIZEALL,unimplemented,module_Input.doxme:271
-unqualified,constant,IDC_SIZENESW,unimplemented,module_Input.doxme:272
-unqualified,constant,IDC_SIZENS,unimplemented,module_Input.doxme:273
-unqualified,constant,IDC_SIZENWSE,unimplemented,module_Input.doxme:274
-unqualified,constant,IDC_SIZEWE,unimplemented,module_Input.doxme:275
-unqualified,constant,IDC_UPARROW,unimplemented,module_Input.doxme:276
-unqualified,constant,IDC_WAIT,unimplemented,module_Input.doxme:277
+Input,method,self.pad_num -> Integer,tested,module_Input.doxme:205
+Input,method,self.pad_axis(pad_number=0) -> Array,tested,module_Input.doxme:209
+Input,method,self.pad_lstick(pad_number=0) -> Float,tested,module_Input.doxme:216
+Input,method,self.pad_rstick(pad_number=0) -> Float,tested,module_Input.doxme:221
+Input,method,self.pad_pov(pad_number=0) -> Integer,tested,module_Input.doxme:226
+Input,method,self.pad_lx(pad_number=0) -> Integer,tested,module_Input.doxme:231
+Input,method,self.pad_ly(pad_number=0) -> Integer,tested,module_Input.doxme:236
+Input,method,self.pad_rx(pad_number=0) -> Integer,tested,module_Input.doxme:241
+Input,method,self.pad_ry(pad_number=0) -> Integer,tested,module_Input.doxme:246
+Input,method,self.pad_pov_x(pad_number=0) -> Integer,tested,module_Input.doxme:251
+Input,method,self.pad_pov_y(pad_number=0) -> Integer,tested,module_Input.doxme:256
+Input,method,self.set_cursor(cursor_type),tested,module_Input.doxme:261
+unqualified,constant,IDC_APPSTARTING,implemented,module_Input.doxme:264
+unqualified,constant,IDC_ARROW,implemented,module_Input.doxme:265
+unqualified,constant,IDC_CROSS,implemented,module_Input.doxme:266
+unqualified,constant,IDC_HAND,implemented,module_Input.doxme:267
+unqualified,constant,IDC_HELP,implemented,module_Input.doxme:268
+unqualified,constant,IDC_IBEAM,implemented,module_Input.doxme:269
+unqualified,constant,IDC_NO,implemented,module_Input.doxme:270
+unqualified,constant,IDC_SIZEALL,implemented,module_Input.doxme:271
+unqualified,constant,IDC_SIZENESW,implemented,module_Input.doxme:272
+unqualified,constant,IDC_SIZENS,implemented,module_Input.doxme:273
+unqualified,constant,IDC_SIZENWSE,implemented,module_Input.doxme:274
+unqualified,constant,IDC_SIZEWE,implemented,module_Input.doxme:275
+unqualified,constant,IDC_UPARROW,implemented,module_Input.doxme:276
+unqualified,constant,IDC_WAIT,implemented,module_Input.doxme:277
 unqualified,module,Window,implemented,module_Window.doxme:2
 Window,method,self.loop(close_cancel=false) { } -> bool,tested,module_Window.doxme:5
 Window,method,self.close,tested,module_Window.doxme:17
@@ -504,7 +504,7 @@ unqualified,constant,TEXF_GAUSSIANQUAD,unimplemented,module_Window.doxme:450
 Window,method,self.mag_filter -> Constant,implemented,module_Window.doxme:452
 Window,method,self.mag_filter=(filter),implemented,module_Window.doxme:458
 Window,method,"self.resize(width, height)",tested,module_Window.doxme:463
-Window,method,self.active? -> bool,unimplemented,module_Window.doxme:474
+Window,method,self.active? -> bool,tested,module_Window.doxme:474
 Window,method,self.running_time -> Float,tested,module_Window.doxme:479
 Window,method,"self.get_screen_modes -> [[width, height, refreshrate], ...]",unimplemented,module_Window.doxme:484
 Window,method,"self.get_current_modes -> [width, height, refreshrate]",unimplemented,module_Window.doxme:488

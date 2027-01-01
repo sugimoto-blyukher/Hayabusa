@@ -87,6 +87,21 @@ class Image
     fill(C_DEFAULT)
   end
 
+  def change_hls(hue, luminance, saturation)
+    ensure_alive!
+    unless [hue, luminance, saturation].all?(Integer)
+      raise ArgumentError, "HLS adjustments must be integers"
+    end
+
+    result = dup
+    pixels = result.pixel_data
+    0.step(pixels.bytesize - 4, 4) do |offset|
+      rgb = pixels.byteslice(offset, 3).bytes
+      pixels[offset, 3] = adjusted_rgb(rgb, hue, luminance, saturation)
+    end
+    result
+  end
+
   def flush(color)
     ensure_alive!
     rgba = color_bytes(color)
@@ -301,6 +316,38 @@ class Image
   end
 
   private
+
+  def adjusted_rgb(rgb, hue, luminance, saturation)
+    red, green, blue = rgb.map { |value| value / 255.0 }
+    low, high = [red, green, blue].minmax
+    chroma = high - low
+    light = (high + low) / 2
+    if chroma.zero?
+      sector = sat = 0.0
+    else
+      sat = chroma / (1 - (2 * light - 1).abs)
+      sector = case high
+               when red then (green - blue) / chroma
+               when green then 2 + (blue - red) / chroma
+               else 4 + (red - green) / chroma
+               end
+    end
+    sector = (sector + (hue % 360) / 60.0) % 6
+    light = (light + luminance / 100.0).clamp(0.0, 1.0)
+    sat = (sat + saturation / 100.0).clamp(0.0, 1.0)
+    chroma = (1 - (2 * light - 1).abs) * sat
+    middle = chroma * (1 - (sector % 2 - 1).abs)
+    channels = case sector.floor
+               when 0 then [chroma, middle, 0]
+               when 1 then [middle, chroma, 0]
+               when 2 then [0, chroma, middle]
+               when 3 then [0, middle, chroma]
+               when 4 then [middle, 0, chroma]
+               else [chroma, 0, middle]
+               end
+    base = light - chroma / 2
+    channels.map { |value| ((value + base) * 255).round }.pack("C3")
+  end
 
   def share_texture(sheet, x, y)
     @sheet = sheet

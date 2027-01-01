@@ -50,8 +50,8 @@ Hayabusa は AGY (Google Antigravity) と Codex を交代で利用して実装�
 | 役割 | 通常 | 高難度時・上限 |
 |---|---|---|
 | Orchestrator | Sol / Neon High | High |
-| 実装担当（Graphics / Native / Core / Compatibility / Editor / Subsystem） | Terra / Oxigen（下限） | Luna High を通常上限とする。特に高難度・高リスクの場合は Sol / Neon を許可。推論レベルは親が必要性に応じて選ぶ。 |
-| QA・調査 | Terra / Oxigen | Luna を必要に応じて使用。 |
+| 実装担当（Graphics / Native / Core / Compatibility / Editor / Subsystem） | Terra / Helium（下限） | Luna High を通常上限とする。特に高難度・高リスクの場合は Sol / Neon を許可。推論レベルは親が必要性に応じて選ぶ。 |
+| QA・調査 | Terra / Helium | Luna を必要に応じて使用。 |
 | Reviewer | Sol / Neon Low | Medium を上限とする。 |
 
 実装時は Terra / Oxigen → Luna High → 例外的に Sol / Neon の順で、難易度、リスク、結果に応じて選択する。難所で必要なら最初から適切な上位モデルを使ってよい。設定に存在しない名前は勝手に別モデルと同一視しない。特定モデルが使えない場合は、親が利用可能な範囲で同等の役割を満たす構成を選び、重大な変更はユーザーに確認する。利用枠の節約は出力長だけでなく、再試行や手戻りも含めて評価する。

@@ -5,8 +5,10 @@ module Hayabusa
   module SDL3
     INIT_VIDEO = 0x00000020
     INIT_AUDIO = 0x00000010
+    INIT_GAMEPAD = 0x00002000
     WINDOW_VULKAN = 0x10000000
     WINDOW_RESIZABLE = 0x00000020
+    WINDOW_INPUT_FOCUS = 0x00000200
 
     AUDIO_DEVICE_DEFAULT_PLAYBACK = 0xFFFFFFFF
     AUDIO_U8 = 0x0008
@@ -65,12 +67,24 @@ module Hayabusa
     attach_function :SDL_CreateWindow, [:string, :int, :int, :uint64], :pointer
     attach_function :SDL_DestroyWindow, [:pointer], :void
     attach_function :SDL_GetWindowID, [:pointer], :uint32
+    attach_function :SDL_GetWindowFlags, [:pointer], :uint64
+    attach_function :SDL_SetWindowTitle, [:pointer, :string], :bool
     attach_function :SDL_GetWindowSizeInPixels, [:pointer, :pointer, :pointer], :bool
     attach_function :SDL_SetWindowSize, [:pointer, :int, :int], :bool
     attach_function :SDL_PollEvent, [:pointer], :bool
+    attach_function :SDL_GetGamepads, [:pointer], :pointer
+    attach_function :SDL_OpenGamepad, [:uint32], :pointer
+    attach_function :SDL_CloseGamepad, [:pointer], :void
+    attach_function :SDL_GetGamepadAxis, [:pointer, :int], :int16
+    attach_function :SDL_GetGamepadButton, [:pointer, :int], :bool
+    attach_function :SDL_UpdateGamepads, [], :void
+    attach_function :SDL_free, [:pointer], :void
     attach_function :SDL_WarpMouseInWindow, [:pointer, :float, :float], :void
     attach_function :SDL_ShowCursor, [], :bool
     attach_function :SDL_HideCursor, [], :bool
+    attach_function :SDL_CreateSystemCursor, [:int], :pointer
+    attach_function :SDL_SetCursor, [:pointer], :bool
+    attach_function :SDL_DestroyCursor, [:pointer], :void
     attach_function :SDL_Vulkan_LoadLibrary, [:string], :bool
     attach_function :SDL_Vulkan_UnloadLibrary, [], :void
     attach_function :SDL_Vulkan_GetVkGetInstanceProcAddr, [], :pointer

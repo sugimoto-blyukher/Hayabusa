@@ -4,6 +4,18 @@ require "minitest/autorun"
 require_relative "../../lib/dxruby"
 
 class DXRubyImageTest < Minitest::Test
+  def test_hls_wraps_hue_preserves_alpha_and_leaves_source_untouched
+    image = Image.new(1, 1, [80, 255, 0, 0])
+    assert_equal [80, 0, 255, 0], image.change_hls(120, 0, 0)[0, 0]
+    assert_equal [80, 0, 0, 255], image.change_hls(-120, 0, 0)[0, 0]
+    assert_equal [80, 128, 128, 128], image.change_hls(0, 0, -100)[0, 0]
+    assert_equal [80, 255, 255, 255], image.change_hls(0, 100, 0)[0, 0]
+    assert_equal [80, 0, 0, 0], image.change_hls(0, -100, 0)[0, 0]
+    assert_equal [80, 255, 0, 0], image[0, 0]
+    gray = Image.new(1, 1, [64, 64, 64])
+    assert_equal gray[0, 0], gray.change_hls(360, 0, 0)[0, 0]
+  end
+
   def test_circle_outline_and_clipped_fill
     image = Image.new(7, 7)
     image.circle(3, 3, 3, C_GREEN)

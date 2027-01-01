@@ -17,12 +17,24 @@ int main(void) {
     CHECK_SDL3_FN(SDL_Window *, SDL_CreateWindow, (const char *, int, int, uint64_t));
     CHECK_SDL3_FN(void, SDL_DestroyWindow, (SDL_Window *));
     CHECK_SDL3_FN(SDL_WindowID, SDL_GetWindowID, (SDL_Window *));
+    CHECK_SDL3_FN(SDL_WindowFlags, SDL_GetWindowFlags, (SDL_Window *));
+    CHECK_SDL3_FN(bool, SDL_SetWindowTitle, (SDL_Window *, const char *));
     CHECK_SDL3_FN(bool, SDL_GetWindowSizeInPixels, (SDL_Window *, int *, int *));
     CHECK_SDL3_FN(bool, SDL_SetWindowSize, (SDL_Window *, int, int));
     CHECK_SDL3_FN(bool, SDL_PollEvent, (SDL_Event *));
+    CHECK_SDL3_FN(SDL_JoystickID *, SDL_GetGamepads, (int *));
+    CHECK_SDL3_FN(SDL_Gamepad *, SDL_OpenGamepad, (SDL_JoystickID));
+    CHECK_SDL3_FN(void, SDL_CloseGamepad, (SDL_Gamepad *));
+    CHECK_SDL3_FN(Sint16, SDL_GetGamepadAxis, (SDL_Gamepad *, SDL_GamepadAxis));
+    CHECK_SDL3_FN(bool, SDL_GetGamepadButton, (SDL_Gamepad *, SDL_GamepadButton));
+    CHECK_SDL3_FN(void, SDL_UpdateGamepads, (void));
+    CHECK_SDL3_FN(void, SDL_free, (void *));
     CHECK_SDL3_FN(void, SDL_WarpMouseInWindow, (SDL_Window *, float, float));
     CHECK_SDL3_FN(bool, SDL_ShowCursor, (void));
     CHECK_SDL3_FN(bool, SDL_HideCursor, (void));
+    CHECK_SDL3_FN(SDL_Cursor *, SDL_CreateSystemCursor, (SDL_SystemCursor));
+    CHECK_SDL3_FN(bool, SDL_SetCursor, (SDL_Cursor *));
+    CHECK_SDL3_FN(void, SDL_DestroyCursor, (SDL_Cursor *));
     CHECK_SDL3_FN(bool, SDL_Vulkan_LoadLibrary, (const char *));
     CHECK_SDL3_FN(void, SDL_Vulkan_UnloadLibrary, (void));
     CHECK_SDL3_FN(SDL_FunctionPointer, SDL_Vulkan_GetVkGetInstanceProcAddr, (void));
@@ -48,8 +60,10 @@ int main(void) {
 
     printf("SDL_INIT_VIDEO %llu\n", (unsigned long long)SDL_INIT_VIDEO);
     printf("SDL_INIT_AUDIO %llu\n", (unsigned long long)SDL_INIT_AUDIO);
+    printf("SDL_INIT_GAMEPAD %llu\n", (unsigned long long)SDL_INIT_GAMEPAD);
     printf("SDL_WINDOW_VULKAN %llu\n", (unsigned long long)SDL_WINDOW_VULKAN);
     printf("SDL_WINDOW_RESIZABLE %llu\n", (unsigned long long)SDL_WINDOW_RESIZABLE);
+    printf("SDL_WINDOW_INPUT_FOCUS %llu\n", (unsigned long long)SDL_WINDOW_INPUT_FOCUS);
     printf("SDL_EVENT_QUIT %llu\n", (unsigned long long)SDL_EVENT_QUIT);
     printf("SDL_EVENT_KEY_DOWN %llu\n", (unsigned long long)SDL_EVENT_KEY_DOWN);
     printf("SDL_EVENT_KEY_UP %llu\n", (unsigned long long)SDL_EVENT_KEY_UP);

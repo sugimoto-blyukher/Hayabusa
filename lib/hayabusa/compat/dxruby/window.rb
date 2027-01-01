@@ -41,8 +41,12 @@ module Window
     end
 
     def caption=(title)
-      raise "window already created" if created?
+      @window.title = title if created?
       @caption = title
+    end
+
+    def active?
+      created? && @window.active?
     end
 
     def fps=(value)
@@ -396,6 +400,7 @@ module Window
         when :restored then @renderer.notify_restored
         end
       end
+      Input.__send__(:poll_gamepads)
       @before_call.values.each(&:call)
       Input.requested_close?
     end

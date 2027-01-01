@@ -62,6 +62,64 @@ class DXRubyInputTest < Minitest::Test
     refute Input.key_down?(K_RETURN)
   end
 
+  def test_pad_axes_pov_and_keyboard_mapping
+    buttons = Array.new(21, false)
+    [0, 11, 14].each { |index| buttons[index] = true }
+    state = { id: 7, axes: [-32_768, 0, 32_767, -20_000, 0, 32_767], buttons: buttons }
+    pad_frame(state)
+    assert_equal 1, Input.pad_num
+    assert_equal [1, -1], [Input.x, Input.y]
+    assert_equal [-1, 0], [Input.pad_lx, Input.pad_ly]
+    assert_equal [1, -1], [Input.pad_rx, Input.pad_ry]
+    assert_equal [1, -1], [Input.pad_pov_x, Input.pad_pov_y]
+    assert_equal 4500, Input.pad_pov
+    assert_equal [-1.0, 0.0], Input.pad_lstick
+    assert_equal 1.0, Input.pad_rstick.first
+    assert_equal [0.0, 1.0], Input.pad_axis[3, 2]
+    assert_includes Input.pads, P_BUTTON0
+    assert Input.key_push?(K_Z)
+    assert Input.pad_push?(P_BUTTON0)
+    pad_frame(state)
+    refute Input.key_push?(K_Z)
+    assert Input.key_down?(K_Z)
+    pad_frame
+    assert Input.pad_release?(P_BUTTON0)
+    assert Input.key_release?(K_Z)
+    assert_equal 0, Input.pad_num
+    assert_equal(-1, Input.pad_pov)
+    assert_empty Input.pads
+  end
+
+  def test_pad_binding_and_repeat_for_keyboard
+    Input.set_config(P_BUTTON3, K_A)
+    Input.set_config(P_BUTTON3, K_B)
+    Input.set_pad_repeat(P_BUTTON3, 1, 1)
+    frame([:key_down, 4])
+    assert Input.pad_push?(P_BUTTON3)
+    frame
+    assert Input.pad_push?(P_BUTTON3)
+    Input.set_config(nil, K_A)
+    refute Input.pad_down?(P_BUTTON3)
+    frame([:key_down, 5])
+    assert Input.pad_down?(P_BUTTON3)
+    Input.set_config(P_BUTTON3, K_A)
+    Input.set_config(P_BUTTON3, nil)
+    refute Input.pad_down?(P_BUTTON3)
+  ensure
+    Input.set_config(P_BUTTON3, nil)
+  end
+
+  def test_replaced_pad_gets_a_new_press
+    buttons = Array.new(21, false)
+    buttons[0] = true
+    pad = { id: 1, axes: Array.new(6, 0), buttons: buttons }
+    pad_frame(pad)
+    pad_frame(pad)
+    refute Input.pad_push?(P_BUTTON0)
+    pad_frame(pad.merge(id: 2))
+    assert Input.pad_push?(P_BUTTON0)
+  end
+
   def test_mouse_motion_buttons_and_focus_loss
     frame([:mouse_motion, 7.5, 9.5], [:mouse_down, 1], [:mouse_down, 3])
     assert_equal [7, 9], [Input.mouse_x, Input.mouse_y]
@@ -109,6 +167,15 @@ class DXRubyInputTest < Minitest::Test
   end
 
   private
+
+  def pad_frame(*states)
+    frame
+    source = Object.new
+    source.define_singleton_method(:poll) { states }
+    source.define_singleton_method(:close) {}
+    Input.instance_variable_set(:@gamepads, source)
+    Input.__send__(:poll_gamepads)
+  end
 
   def frame(*events)
     Input.__send__(:begin_frame)
