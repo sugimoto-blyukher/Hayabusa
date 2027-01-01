@@ -208,6 +208,37 @@ class AudioEngineTest < Minitest::Test
     engine.close
   end
 
+  def test_finite_loop_refills_then_finishes
+    sdl3 = build_fake_sdl3
+    engine = Hayabusa::Audio::AudioEngine.new(sdl3: sdl3)
+    buffer = build_pcm_buffer(frames: 16)
+    handle = engine.play(buffer, loop: 2)
+    stream = sdl3.streams.last
+    2.times do
+      sdl3.queued[stream] = 0
+      engine.update
+      assert handle.playing?
+    end
+    sdl3.queued[stream] = 0
+    engine.update
+    assert handle.stopped?
+  ensure
+    engine&.close
+  end
+
+  def test_failed_final_flush_stops_finite_loop
+    sdl3 = build_fake_sdl3
+    engine = Hayabusa::Audio::AudioEngine.new(sdl3: sdl3)
+    handle = engine.play(build_pcm_buffer, loop: 1)
+    sdl3.queued[sdl3.streams.first] = 0
+    sdl3.define_singleton_method(:SDL_FlushAudioStream) { |_stream| false }
+    assert_raises(Hayabusa::Audio::AudioError) { engine.update }
+    assert handle.stopped?
+    assert_equal 0, engine.active_voice_count
+  ensure
+    engine&.close
+  end
+
   def test_close_is_idempotent_and_tears_down_in_reverse_order
     sdl3 = build_fake_sdl3
     engine = Hayabusa::Audio::AudioEngine.new(sdl3: sdl3)

@@ -110,6 +110,10 @@ module Input
       !!@close_requested
     end
 
+    def update
+      Window.__send__(:update_input)
+    end
+
     private
 
     def attach_window(window)

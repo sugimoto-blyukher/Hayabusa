@@ -108,7 +108,7 @@ jobs:
             echo "Phase 3 transition test did not reap any GPU resources" >&2
             exit 1
           fi
-          phase4_output=$(HAYABUSA_VULKAN_VALIDATION=1 timeout -k 2 30 xvfb-run -a ruby -Ilib examples/phase4_dxruby.rb 2>&1)
+          phase4_output=$(HAYABUSA_VULKAN_VALIDATION=1 timeout -k 2 30 xvfb-run -a ruby -Ilib examples/phase4_dxruby.rb 120 2>&1)
           phase4_status=$?
           printf '%s\n' "$phase4_output"
           if [ "$phase4_status" -ne 0 ] || printf '%s\n' "$phase4_output" | grep -Eq 'Validation Error|VUID-'; then

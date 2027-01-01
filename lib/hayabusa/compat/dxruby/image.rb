@@ -87,6 +87,63 @@ class Image
     fill(C_DEFAULT)
   end
 
+  def flush(color)
+    ensure_alive!
+    rgba = color_bytes(color)
+    result = dup
+    result_pixels = result.pixel_data
+    0.step(@pixels.bytesize - 4, 4) do |offset|
+      alpha = @pixels.getbyte(offset + 3)
+      next if alpha.zero?
+
+      result_pixels[offset, 4] = rgba
+      result_pixels.setbyte(offset + 3, alpha) if color.length == 3
+    end
+    result
+  end
+
+  def copy_rect(x, y, image, x1 = 0, y1 = 0, width = image.width, height = image.height)
+    transfer_rect(x, y, image, x1, y1, width, height) do |source, src, dst, count|
+      @pixels[dst, count] = source.byteslice(src, count)
+    end
+  end
+
+  def draw(x, y, image, x1 = 0, y1 = 0, width = image.width, height = image.height)
+    transfer_rect(x, y, image, x1, y1, width, height) do |source, src, dst, count|
+      (count / 4).times do
+        blend_pixel(source, src, dst)
+        src += 4
+        dst += 4
+      end
+    end
+  end
+
+  def save(path, format = nil)
+    ensure_alive!
+    unless format.nil?
+      raise ArgumentError, "unsupported image format"
+    end
+    unless File.extname(path).empty? || File.extname(path).casecmp?(".png")
+      raise ArgumentError, "unsupported image format"
+    end
+
+    File.binwrite(path, Hayabusa::Assets::PngDecoder.encode_rgba(@width, @height, @pixels))
+    nil
+  end
+
+  def self.load_tiles(path, xcount, ycount, share_switch = true)
+    sheet = load(path)
+    tiles = sheet.slice_tiles(xcount, ycount)
+    return tiles unless share_switch
+
+    tiles.each_with_index do |tile, index|
+      x = index % xcount * tile.width
+      y = index / xcount * tile.height
+      tile.__send__(:share_texture, sheet, x, y)
+    end
+    tiles
+  end
+
   def slice(x, y, width, height)
     ensure_alive!
     unless [x, y, width, height].all?(Integer) && x >= 0 && y >= 0 && width.positive? && height.positive? &&
@@ -141,6 +198,74 @@ class Image
     self
   end
 
+  def line(x1, y1, x2, y2, color)
+    ensure_alive!
+    raise ArgumentError, "expected integer coordinates" unless [x1, y1, x2, y2].all?(Integer)
+    bytes = color_bytes(color)
+    raise FrozenError, "can't modify frozen Image" if frozen?
+
+    dx = (x2 - x1).abs
+    dy = (y2 - y1).abs
+    if dx >= dy
+      raster_line(x1, y1, x2, y2, @width) do |x, y|
+        @pixels[(y * @width + x) * 4, 4] = bytes if y.between?(0, @height - 1)
+      end
+    else
+      raster_line(y1, x1, y2, x2, @height) do |y, x|
+        @pixels[(y * @width + x) * 4, 4] = bytes if x.between?(0, @width - 1)
+      end
+    end
+    @revision += 1
+    self
+  end
+
+  def box(x1, y1, x2, y2, color)
+    line(x1, y1, x2, y1, color)
+    line(x2, y1, x2, y2, color)
+    line(x2, y2, x1, y2, color)
+    line(x1, y2, x1, y1, color)
+    self
+  end
+
+  def circle(x, y, radius, color)
+    raster_circle(x, y, radius, color, false)
+  end
+
+  def circle_fill(x, y, radius, color)
+    raster_circle(x, y, radius, color, true)
+  end
+
+  def triangle(x1, y1, x2, y2, x3, y3, color)
+    line(x1, y1, x2, y2, color)
+    line(x2, y2, x3, y3, color)
+    line(x3, y3, x1, y1, color)
+    self
+  end
+
+  def triangle_fill(x1, y1, x2, y2, x3, y3, color)
+    ensure_alive!
+    raise ArgumentError, "expected integer coordinates" unless [x1, y1, x2, y2, x3, y3].all?(Integer)
+    bytes = color_bytes(color)
+    raise FrozenError, "can't modify frozen Image" if frozen?
+
+    area = (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1)
+    return triangle(x1, y1, x2, y2, x3, y3, color) if area.zero?
+
+    sides = [[x1, y1, x2, y2], [x2, y2, x3, y3], [x3, y3, x1, y1]]
+    [[y1, y2, y3].min, 0].max.upto([[y1, y2, y3].max, @height - 1].min) do |y|
+      [[x1, x2, x3].min, 0].max.upto([[x1, x2, x3].max, @width - 1].min) do |x|
+        inside = sides.all? do |ax, ay, bx, by|
+          edge = (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+          area.positive? ? edge >= 0 : edge <= 0
+        end
+
+        @pixels[(y * @width + x) * 4, 4] = bytes if inside
+      end
+    end
+    @revision += 1
+    self
+  end
+
   def delayed_dispose
     ensure_alive!
     Window.__send__(:schedule_disposal, self)
@@ -150,6 +275,7 @@ class Image
     super
     other.width
     @pixels = @pixels.dup
+    @sheet = @tile_uv = nil
   end
 
   def freeze
@@ -159,6 +285,7 @@ class Image
 
   def dispose
     @pixels = nil
+    @sheet = @tile_uv = nil
     nil
   end
 
@@ -166,7 +293,99 @@ class Image
     @pixels.nil?
   end
 
+  protected
+
+  def pixel_data
+    ensure_alive!
+    @pixels
+  end
+
   private
+
+  def share_texture(sheet, x, y)
+    @sheet = sheet
+    @tile_uv = [x.fdiv(sheet.width), y.fdiv(sheet.height),
+                (x + @width).fdiv(sheet.width), (y + @height).fdiv(sheet.height)].freeze
+  end
+
+  def texture_region
+    ensure_alive!
+    # A modified tile needs its own texture, leaving the other tiles intact.
+    return [@sheet, @tile_uv] if @sheet && @revision.zero?
+
+    [self, nil]
+  end
+
+  def raster_line(a, b, c, d, limit)
+    length = (c - a).abs
+    direction = c < a ? -1 : 1
+    first, last = [a, c].minmax
+    [first, 0].max.upto([last, limit - 1].min) do |coordinate|
+      distance = (coordinate - a) * direction
+      offset = length.zero? ? 0 : (distance * (d - b).abs + (length - 1) / 2) / length
+      yield coordinate, b + (d < b ? -offset : offset)
+    end
+  end
+
+  def raster_circle(x, y, radius, color, filled)
+    ensure_alive!
+    raise ArgumentError, "expected integer coordinates" unless x.is_a?(Integer) && y.is_a?(Integer)
+    raise ArgumentError, "invalid radius" unless radius.is_a?(Integer) && radius >= 0
+
+    bytes = color_bytes(color)
+    outer = radius * radius + radius
+    inner = radius * radius - radius
+    [y - radius, 0].max.upto([y + radius, @height - 1].min) do |row|
+      dy = (row - y)**2
+      extent = Integer.sqrt(outer - dy)
+      left = [x - extent, 0].max
+      right = [x + extent, @width - 1].min
+      left.upto(right) do |column|
+        next if !filled && (column - x)**2 + dy < inner
+
+        @pixels[(row * @width + column) * 4, 4] = bytes
+      end
+    end
+    @revision += 1
+    self
+  end
+
+  def transfer_rect(x, y, image, x1, y1, width, height)
+    ensure_alive!
+    raise ArgumentError, "cannot copy an image onto itself" if image.equal?(self)
+    raise FrozenError, "can't modify frozen Image" if frozen?
+
+    source = image.pixel_data
+    source_width = image.width
+    left = [0, -x, -x1].max
+    top = [0, -y, -y1].max
+    right = [width, @width - x, source_width - x1].min
+    bottom = [height, @height - y, image.height - y1].min
+    return self if right <= left || bottom <= top
+
+    top.upto(bottom - 1) do |row|
+      src = ((y1 + row) * source_width + x1 + left) * 4
+      dst = ((y + row) * @width + x + left) * 4
+      yield source, src, dst, (right - left) * 4
+    end
+    @revision += 1
+    self
+  end
+
+  def blend_pixel(source, src, dst)
+    alpha = source.getbyte(src + 3)
+    return if alpha.zero?
+
+    # The texture stores straight RGBA, so normalize RGB by the resulting alpha.
+    foreground = alpha * 255
+    background = @pixels.getbyte(dst + 3) * (255 - alpha)
+    total = foreground + background
+    3.times do |channel|
+      value = source.getbyte(src + channel) * foreground + @pixels.getbyte(dst + channel) * background
+      @pixels.setbyte(dst + channel, value / total)
+    end
+    @pixels.setbyte(dst + 3, total / 255)
+  end
 
   def initialize_rgba(width, height, pixels)
     @width = width

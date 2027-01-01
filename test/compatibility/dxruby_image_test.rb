@@ -4,6 +4,79 @@ require "minitest/autorun"
 require_relative "../../lib/dxruby"
 
 class DXRubyImageTest < Minitest::Test
+  def test_circle_outline_and_clipped_fill
+    image = Image.new(7, 7)
+    image.circle(3, 3, 3, C_GREEN)
+    assert_equal C_GREEN, image[0, 3]
+    assert_equal C_DEFAULT, image[3, 3]
+    image.circle_fill(0, 0, 2, C_RED)
+    assert_equal C_RED, image[1, 1]
+    assert_equal C_DEFAULT, image[2, 2]
+    image.circle_fill(3, 3, 0, C_BLUE)
+    assert_equal C_BLUE, image[3, 3]
+  end
+
+  def test_large_line_is_clipped_before_rasterization
+    image = Image.new(3, 3)
+    image.line(-1_000_000_000, -1_000_000_000, 1_000_000_000, 1_000_000_000, C_RED)
+    assert_equal C_RED, image[2, 2]
+    assert_equal C_DEFAULT, image[1, 0]
+  end
+
+  def test_clipped_primitives_and_degenerate_triangles
+    image = Image.new(4, 4)
+    image.line(-2, 1, 2, 1, C_RED)
+    assert_equal C_RED, image[0, 1]
+    assert_equal C_DEFAULT, image[3, 1]
+    image.box(0, 0, 3, 3, C_BLUE)
+    assert_equal C_BLUE, image[3, 3]
+    image.triangle_fill(0, 0, 3, 0, 0, 3, C_GREEN)
+    assert_equal C_GREEN, image[1, 1]
+    assert_equal C_BLUE, image[3, 3]
+    image.triangle_fill(1, 2, 2, 2, 3, 2, C_RED)
+    assert_equal C_RED, image[2, 2]
+  end
+
+  def test_alpha_draw_clips_and_blends
+    background = Image.new(2, 1, C_BLUE)
+    source = Image.new(2, 1, [128, 255, 0, 0])
+    background.draw(-1, 0, source)
+    assert_equal [255, 128, 0, 127], background[0, 0]
+    assert_equal C_BLUE, background[1, 0]
+    assert_raises(ArgumentError) { background.draw(0, 0, background) }
+    background.clear
+    background.draw(0, 0, source)
+    assert_equal source[0, 0], background[0, 0]
+  end
+
+  def test_save_and_reload_png
+    require "tmpdir"
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "test.png")
+      image = Image.new(1, 1, [128, 12, 34, 56])
+      image.save(path)
+      assert_equal image[0, 0], Image.load(path)[0, 0]
+    end
+  end
+
+  def test_flush_preserves_transparent_pixels_and_original_alpha_for_rgb
+    image = Image.create_from_array(2, 1, [0, 5, 6, 7, 100, 1, 2, 3])
+    assert_equal [0, 5, 6, 7], image.flush([9, 8, 7])[0, 0]
+    assert_equal [100, 9, 8, 7], image.flush([9, 8, 7])[1, 0]
+    assert_equal [200, 9, 8, 7], image.flush([200, 9, 8, 7])[1, 0]
+    assert_equal [100, 1, 2, 3], image[1, 0]
+  end
+
+  def test_copy_rect_clips_source_and_destination
+    source = Image.create_from_array(2, 1, C_RED + C_BLUE)
+    target = Image.new(2, 1, C_BLACK)
+    target.copy_rect(-1, 0, source)
+    assert_equal C_BLUE, target[0, 0]
+    assert_equal C_BLACK, target[1, 0]
+    assert_raises(ArgumentError) { target.copy_rect(0, 0, target) }
+    assert_raises(FrozenError) { target.freeze.copy_rect(0, 0, source) }
+  end
+
   def test_pixels_slice_and_copy_are_independent
     image = Image.new(2, 2, C_RED)
     image[1, 1] = [100, 1, 2, 3]

@@ -3,6 +3,8 @@
 require "dxruby"
 
 Window.caption = "Hayabusa DXRuby"
+frame_limit = Integer(ARGV.fetch(0, "1200"))
+raise ArgumentError, "frame count must be positive" unless frame_limit.positive?
 image = Image.new(64, 64, C_BLUE)
 image.box_fill(8, 8, 55, 55, C_WHITE)
 player = Sprite.new(0, 64, image)
@@ -23,10 +25,10 @@ Window.loop do
   Window.draw_circle(Input.mouse_x, Input.mouse_y, 12, C_WHITE, 2)
   Window.draw_circle_fill(Input.mouse_x, Input.mouse_y, 6, C_RED, 2) if Input.mouse_down?(M_LBUTTON)
   Window.draw_pixel(Input.mouse_x, Input.mouse_y, C_YELLOW, 2)
-  if frame == 120
+  if frame == frame_limit
     image.delayed_dispose
     Window.close
   end
 end
-raise "Incomplete demo" unless frame == 120 && image.disposed? && Window.closed? && !Window.created?
+raise "Incomplete demo" unless frame == frame_limit && image.disposed? && Window.closed? && !Window.created?
 puts "Frames: #{frame}, Disposed: #{image.disposed?}"

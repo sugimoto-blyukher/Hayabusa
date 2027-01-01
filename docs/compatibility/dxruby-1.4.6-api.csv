@@ -17,33 +17,33 @@ Font,method,info(text) -> Struct,unimplemented,class_Font.doxme:92
 unqualified,class,Image,implemented,class_Image.doxme:2
 Image,method,"self.new(width, height, color=[0,0,0,0]) -> Image",tested,class_Image.doxme:10
 Image,method,"self.load(path, x=nil, y=nil, width=nil, height=nil) -> Image",tested,class_Image.doxme:18
-Image,method,"self.load_tiles(path, xcount, ycount, share_switch=true) -> Array",unimplemented,class_Image.doxme:27
+Image,method,"self.load_tiles(path, xcount, ycount, share_switch=true) -> Array",tested,class_Image.doxme:27
 Image,method,"self.create_from_array(width, height, colors) -> Image",tested,class_Image.doxme:37
 Image,method,self.load_from_file_in_memory(binary_data) -> Image,tested,class_Image.doxme:44
-Image,method,"self.perlin_noise(x, y, z, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",unimplemented,class_Image.doxme:49
-Image,method,"self.octave_perlin_noise(x, y, z, octave, persistence, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",unimplemented,class_Image.doxme:60
-Image,method,"self.custom_perlin_noise(x, y, z, ary, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",unimplemented,class_Image.doxme:73
-Image,method,self.perlin_seed(seed),unimplemented,class_Image.doxme:86
+Image,method,"self.perlin_noise(x, y, z, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",tested,class_Image.doxme:49
+Image,method,"self.octave_perlin_noise(x, y, z, octave, persistence, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",tested,class_Image.doxme:60
+Image,method,"self.custom_perlin_noise(x, y, z, ary, repeat_x=256, repeat_y=256, repeat_z=256) -> Float",tested,class_Image.doxme:73
+Image,method,self.perlin_seed(seed),tested,class_Image.doxme:86
 Image,method,dispose,tested,class_Image.doxme:91
 Image,method,delayed_dispose,tested,class_Image.doxme:97
 Image,method,disposed? -> bool,tested,class_Image.doxme:103
 Image,method,"[](x, y) -> Array",tested,class_Image.doxme:107
 Image,method,"[]=(x, y, color)",tested,class_Image.doxme:111
 Image,method,"compare(x, y, color)",tested,class_Image.doxme:116
-Image,method,"line(x1, y1, x2, y2, color)",unimplemented,class_Image.doxme:121
-Image,method,"box(x1, y1, x2, y2, color)",unimplemented,class_Image.doxme:129
+Image,method,"line(x1, y1, x2, y2, color)",tested,class_Image.doxme:121
+Image,method,"box(x1, y1, x2, y2, color)",tested,class_Image.doxme:129
 Image,method,"box_fill(x1, y1, x2, y2, color)",tested,class_Image.doxme:133
-Image,method,"circle(x, y, r, color)",unimplemented,class_Image.doxme:137
-Image,method,"circle_fill(x, y, r, color)",unimplemented,class_Image.doxme:144
-Image,method,"triangle(x1, y1, x2, y2, x3, y3, color)",unimplemented,class_Image.doxme:148
-Image,method,"triangle_fill(x1, y1, x2, y2, x3, y3, color)",unimplemented,class_Image.doxme:154
+Image,method,"circle(x, y, r, color)",tested,class_Image.doxme:137
+Image,method,"circle_fill(x, y, r, color)",tested,class_Image.doxme:144
+Image,method,"triangle(x1, y1, x2, y2, x3, y3, color)",tested,class_Image.doxme:148
+Image,method,"triangle_fill(x1, y1, x2, y2, x3, y3, color)",tested,class_Image.doxme:154
 Image,method,fill(color),tested,class_Image.doxme:158
 Image,method,clear,tested,class_Image.doxme:162
-Image,method,"copy_rect(x, y, image, x1=0, y1=0, width=image.width, height=image.height)",unimplemented,class_Image.doxme:166
-Image,method,"draw(x, y, image, x1=0, y1=0, width=image.width, height=image.height)",unimplemented,class_Image.doxme:174
+Image,method,"copy_rect(x, y, image, x1=0, y1=0, width=image.width, height=image.height)",tested,class_Image.doxme:166
+Image,method,"draw(x, y, image, x1=0, y1=0, width=image.width, height=image.height)",tested,class_Image.doxme:174
 Image,method,"draw_font(x, y, text, font, color=[255,255,255])",unimplemented,class_Image.doxme:180
 Image,method,"draw_font_ex(x, y, text, font, option={})",unimplemented,class_Image.doxme:191
-Image,method,"save(path, format=nil)",unimplemented,class_Image.doxme:209
+Image,method,"save(path, format=nil)",tested,class_Image.doxme:209
 Image,method,"slice(x, y, width, height) -> Image",tested,class_Image.doxme:215
 Image,method,"slice_tiles(xcount, ycount) -> Array",tested,class_Image.doxme:221
 Image,method,dup -> Image,tested,class_Image.doxme:227
@@ -51,7 +51,7 @@ Image,method,clone -> Image,tested,class_Image.doxme:232
 Image,method,set_color_key(color),tested,class_Image.doxme:236
 Image,method,width -> Integer,tested,class_Image.doxme:242
 Image,method,height -> Integer,tested,class_Image.doxme:246
-Image,method,flush(color) -> Image,unimplemented,class_Image.doxme:250
+Image,method,flush(color) -> Image,tested,class_Image.doxme:250
 Image,method,effect_image_font(option={}) -> Image,unimplemented,class_Image.doxme:259
 Image,method,"change_hls(hue, luminance, saturation) -> Image",unimplemented,class_Image.doxme:276
 unqualified,class,RenderTarget,unimplemented,class_RenderTarget.doxme:2
@@ -101,24 +101,24 @@ Shader,method,setter/getter,unimplemented,class_Shader.doxme:44
 Shader,class,Core,unimplemented,class_Shader.doxme:49
 Shader::Core,method,"self.new(hlsl, option={})",unimplemented,class_Shader.doxme:52
 Shader::Core,method,dispose,unimplemented,class_Shader.doxme:68
-unqualified,class,Sound,unimplemented,class_Sound.doxme:2
-Sound,method,self.new(path),unimplemented,class_Sound.doxme:6
-Sound,method,"self.load_from_memory(string, type) -> Sound",unimplemented,class_Sound.doxme:12
-unqualified,constant,TYPE_MIDI,unimplemented,class_Sound.doxme:16
-unqualified,constant,TYPE_WAV,unimplemented,class_Sound.doxme:16
-Sound,method,dispose,unimplemented,class_Sound.doxme:19
-Sound,method,disposed? -> bool,unimplemented,class_Sound.doxme:25
-Sound,method,play,unimplemented,class_Sound.doxme:29
+unqualified,class,Sound,implemented,class_Sound.doxme:2
+Sound,method,self.new(path),implemented,class_Sound.doxme:6
+Sound,method,"self.load_from_memory(string, type) -> Sound",tested,class_Sound.doxme:12
+unqualified,constant,TYPE_MIDI,implemented,class_Sound.doxme:16
+unqualified,constant,TYPE_WAV,implemented,class_Sound.doxme:16
+Sound,method,dispose,tested,class_Sound.doxme:19
+Sound,method,disposed? -> bool,tested,class_Sound.doxme:25
+Sound,method,play,tested,class_Sound.doxme:29
 Sound,method,start=(pos),unimplemented,class_Sound.doxme:36
 Sound,method,loop_start=(pos),unimplemented,class_Sound.doxme:41
 Sound,method,loop_end=(pos),unimplemented,class_Sound.doxme:49
-Sound,method,loop_count=(n),unimplemented,class_Sound.doxme:57
-Sound,method,stop,unimplemented,class_Sound.doxme:65
-Sound,method,"set_volume(volume, time=0)",unimplemented,class_Sound.doxme:69
+Sound,method,loop_count=(n),tested,class_Sound.doxme:57
+Sound,method,stop,implemented,class_Sound.doxme:65
+Sound,method,"set_volume(volume, time=0)",tested,class_Sound.doxme:69
 Sound,method,pan -> Integer,unimplemented,class_Sound.doxme:78
 Sound,method,pan=(pan),unimplemented,class_Sound.doxme:83
-Sound,method,frequency -> Integer,unimplemented,class_Sound.doxme:89
-Sound,method,frequency=(f),unimplemented,class_Sound.doxme:93
+Sound,method,frequency -> Integer,tested,class_Sound.doxme:89
+Sound,method,frequency=(f),tested,class_Sound.doxme:93
 unqualified,class,SoundEffect,unimplemented,class_SoundEffect.doxme:2
 SoundEffect,method,"self.new(time, wave_type=WAVE_RECT, resolution=1000) { }",unimplemented,class_SoundEffect.doxme:8
 unqualified,constant,WAVE_SIN,unimplemented,class_SoundEffect.doxme:16
@@ -409,7 +409,7 @@ Input,method,self.mouse_enable=(val),tested,module_Input.doxme:179
 Input,method,self.keys -> Array,tested,module_Input.doxme:184
 Input,method,self.pads(pad_number=0) -> Array,unimplemented,module_Input.doxme:188
 Input,method,self.requested_close? -> bool,tested,module_Input.doxme:192
-Input,method,self.update -> bool,unimplemented,module_Input.doxme:197
+Input,method,self.update -> bool,tested,module_Input.doxme:197
 Input,method,self.pad_num -> Integer,unimplemented,module_Input.doxme:205
 Input,method,self.pad_axis(pad_number=0) -> Array,unimplemented,module_Input.doxme:209
 Input,method,self.pad_lstick(pad_number=0) -> Float,unimplemented,module_Input.doxme:216
@@ -451,8 +451,8 @@ Window,method,"self.draw_shader(x, y, image, shader, z=0)",unimplemented,module_
 Window,method,"self.draw_ex(x, y, image, option={})",tested,module_Window.doxme:78
 Window,method,"self.draw_font(x, y, string, font, option={})",unimplemented,module_Window.doxme:94
 Window,method,"self.draw_font_ex(x, y, string, font, option={})",unimplemented,module_Window.doxme:114
-Window,method,"self.draw_morph(x1, y1, x2, y2, x3, y3, x4, y4, image, option={})",unimplemented,module_Window.doxme:138
-Window,method,"self.draw_tile(base_x, base_y, map, image_array, start_x, start_y, size_x, size_y, z=0)",unimplemented,module_Window.doxme:158
+Window,method,"self.draw_morph(x1, y1, x2, y2, x3, y3, x4, y4, image, option={})",tested,module_Window.doxme:138
+Window,method,"self.draw_tile(base_x, base_y, map, image_array, start_x, start_y, size_x, size_y, z=0)",tested,module_Window.doxme:158
 Window,method,"self.draw_pixel(x, y, color, z=0)",tested,module_Window.doxme:180
 Window,method,"self.draw_line(x1, y1, x2, y2, color, z=0)",tested,module_Window.doxme:185
 Window,method,"self.draw_box(x1, y1, x2, y2, color, z=0)",tested,module_Window.doxme:194
@@ -464,13 +464,13 @@ Window,method,self.ox=(x),implemented,module_Window.doxme:216
 Window,method,self.oy -> Integer,implemented,module_Window.doxme:224
 Window,method,self.oy=(y),implemented,module_Window.doxme:229
 Window,method,"self.get_screen_shot(path, format=FORMAT_JPG)",unimplemented,module_Window.doxme:237
-Window,method,self.get_load -> Float,unimplemented,module_Window.doxme:244
+Window,method,self.get_load -> Float,implemented,module_Window.doxme:244
 Window,method,"self.open_filename(filter, title) -> String|nil",unimplemented,module_Window.doxme:248
 Window,method,"self.save_filename(filter, title) -> String|nil",unimplemented,module_Window.doxme:258
 Window,method,"self.folder_dialog(title, default_dir) -> String|nil",unimplemented,module_Window.doxme:266
-Window,method,self.create,unimplemented,module_Window.doxme:275
-Window,method,self.sync,unimplemented,module_Window.doxme:280
-Window,method,self.update,unimplemented,module_Window.doxme:286
+Window,method,self.create,tested,module_Window.doxme:275
+Window,method,self.sync,tested,module_Window.doxme:280
+Window,method,self.update,tested,module_Window.doxme:286
 Window,method,self.load_icon(path),unimplemented,module_Window.doxme:292
 Window,method,self.hWnd -> Integer,unimplemented,module_Window.doxme:297
 Window,method,self.x -> Integer,unimplemented,module_Window.doxme:302
@@ -489,26 +489,26 @@ Window,method,self.windowed? -> bool,unimplemented,module_Window.doxme:372
 Window,method,self.windowed=(val),unimplemented,module_Window.doxme:377
 Window,method,self.full_screen? -> bool,unimplemented,module_Window.doxme:384
 Window,method,self.full_screen=(val),unimplemented,module_Window.doxme:389
-Window,method,self.real_fps -> Integer,unimplemented,module_Window.doxme:396
+Window,method,self.real_fps -> Integer,implemented,module_Window.doxme:396
 Window,method,self.fps -> Integer,implemented,module_Window.doxme:402
 Window,method,self.fps=(val),implemented,module_Window.doxme:408
 Window,method,self.frameskip? -> bool,unimplemented,module_Window.doxme:416
 Window,method,self.frameskip=(val),unimplemented,module_Window.doxme:420
-Window,method,self.bgcolor -> Array,unimplemented,module_Window.doxme:430
-Window,method,self.bgcolor=(color),unimplemented,module_Window.doxme:434
-Window,method,self.min_filter -> Constant,unimplemented,module_Window.doxme:438
-Window,method,self.min_filter=(filter),unimplemented,module_Window.doxme:444
-unqualified,constant,TEXF_POINT,unimplemented,module_Window.doxme:448
-unqualified,constant,TEXF_LINEAR,unimplemented,module_Window.doxme:449
+Window,method,self.bgcolor -> Array,implemented,module_Window.doxme:430
+Window,method,self.bgcolor=(color),tested,module_Window.doxme:434
+Window,method,self.min_filter -> Constant,implemented,module_Window.doxme:438
+Window,method,self.min_filter=(filter),tested,module_Window.doxme:444
+unqualified,constant,TEXF_POINT,implemented,module_Window.doxme:448
+unqualified,constant,TEXF_LINEAR,implemented,module_Window.doxme:449
 unqualified,constant,TEXF_GAUSSIANQUAD,unimplemented,module_Window.doxme:450
-Window,method,self.mag_filter -> Constant,unimplemented,module_Window.doxme:452
-Window,method,self.mag_filter=(filter),unimplemented,module_Window.doxme:458
-Window,method,"self.resize(width, height)",unimplemented,module_Window.doxme:463
+Window,method,self.mag_filter -> Constant,implemented,module_Window.doxme:452
+Window,method,self.mag_filter=(filter),implemented,module_Window.doxme:458
+Window,method,"self.resize(width, height)",tested,module_Window.doxme:463
 Window,method,self.active? -> bool,unimplemented,module_Window.doxme:474
-Window,method,self.running_time -> Float,unimplemented,module_Window.doxme:479
+Window,method,self.running_time -> Float,tested,module_Window.doxme:479
 Window,method,"self.get_screen_modes -> [[width, height, refreshrate], ...]",unimplemented,module_Window.doxme:484
 Window,method,"self.get_current_modes -> [width, height, refreshrate]",unimplemented,module_Window.doxme:488
-Window,method,self.discard,unimplemented,module_Window.doxme:492
-Window,method,self.decide,unimplemented,module_Window.doxme:500
-Window,method,self.before_call -> Hash,unimplemented,module_Window.doxme:506
-Window,method,self.after_call -> Hash,unimplemented,module_Window.doxme:515
+Window,method,self.discard,tested,module_Window.doxme:492
+Window,method,self.decide,tested,module_Window.doxme:500
+Window,method,self.before_call -> Hash,tested,module_Window.doxme:506
+Window,method,self.after_call -> Hash,tested,module_Window.doxme:515

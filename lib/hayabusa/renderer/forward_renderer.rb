@@ -405,6 +405,14 @@ module Hayabusa
         @depth_enabled
       end
 
+      def clear_color=(color)
+        raise Graphics::VulkanError, "ForwardRenderer is closed" if @closed
+        raise ArgumentError, "expected RGBA color" unless color.is_a?(Array) && color.length == 4
+
+        @clear_color = color.map(&:to_f).freeze
+        @clear_values_buf.put_array_of_float(0, @clear_color)
+      end
+
       def notify_resized
         @framebuffer_resized = true
       end

@@ -15,7 +15,7 @@ module Hayabusa
       MIN_FREQUENCY_RATIO = 0.01
       MAX_FREQUENCY_RATIO = 100.0
 
-      Voice = Struct.new(:handle, :stream, :buffer, :bus, :loop, :paused, keyword_init: true)
+      Voice = Struct.new(:handle, :stream, :buffer, :bus, :loop, :paused, :remaining_loops, keyword_init: true)
 
       attr_reader :max_voices, :master_volume, :bgm_volume, :se_volume
 
@@ -79,6 +79,12 @@ module Hayabusa
         unless VALID_BUSES.include?(bus)
           raise ArgumentError, "invalid bus: #{bus.inspect} (expected :se or :bgm)"
         end
+        unless loop == true || loop == false || (loop.is_a?(Integer) && loop >= 0)
+          raise ArgumentError, "loop must be a boolean or a non-negative integer"
+        end
+        remaining_loops = loop == true ? nil : (loop == false ? 0 : loop)
+        looping = remaining_loops.nil? || remaining_loops.positive?
+        raise ArgumentError, "cannot loop an empty buffer" if looping && audio_buffer.cpu_bytes.zero?
 
         track_volume = clamp_gain(volume)
         ratio = validate_frequency_ratio!(frequency_ratio)
@@ -109,7 +115,7 @@ module Hayabusa
 
           put_audio_data!(stream, audio_buffer.pcm_bytes)
 
-          unless loop
+          unless looping
             unless @sdl3.SDL_FlushAudioStream(stream)
               raise AudioError, "SDL_FlushAudioStream failed: #{sdl_error}"
             end
@@ -147,7 +153,7 @@ module Hayabusa
           engine: self,
           bus: bus,
           volume: track_volume,
-          loop: loop,
+          loop: looping,
           frequency_ratio: ratio
         )
         @voices[handle] = Voice.new(
@@ -155,8 +161,9 @@ module Hayabusa
           stream: stream,
           buffer: audio_buffer,
           bus: bus,
-          loop: !!loop,
-          paused: false
+          loop: looping,
+          paused: false,
+          remaining_loops: remaining_loops
         )
         handle
       end
@@ -225,9 +232,7 @@ module Hayabusa
           queued = stream_queued_bytes(voice.stream)
 
           if voice.loop
-            if voice.buffer.cpu_bytes > 0 && queued < voice.buffer.cpu_bytes
-              put_audio_data!(voice.stream, voice.buffer.pcm_bytes)
-            end
+            refill_loop(voice) if queued < voice.buffer.cpu_bytes
           elsif voice_finished?(voice, queued)
             stop(voice.handle)
           end
@@ -320,6 +325,21 @@ module Hayabusa
       end
 
       private
+
+      def refill_loop(voice)
+        put_audio_data!(voice.stream, voice.buffer.pcm_bytes)
+        return if voice.remaining_loops.nil?
+
+        voice.remaining_loops -= 1
+        return unless voice.remaining_loops.zero?
+
+        voice.loop = false
+        return if @sdl3.SDL_FlushAudioStream(voice.stream)
+
+        error = AudioError.new("SDL_FlushAudioStream failed: #{sdl_error}")
+        stop(voice.handle)
+        raise error
+      end
 
       def load_sdl3!
         return @sdl3 unless @sdl3.nil?
